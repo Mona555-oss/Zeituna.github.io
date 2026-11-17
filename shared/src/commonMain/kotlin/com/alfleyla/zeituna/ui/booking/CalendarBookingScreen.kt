@@ -236,6 +236,7 @@ fun CalendarBookingScreen(
                         TimeSlotGrid(
                             slots = slots,
                             selectedTime = selectedTime,
+                            selectedDate = selectedDate,
                             onTimeSelected = { selectedTime = it }
                         )
                     }
@@ -495,15 +496,24 @@ fun DateSelectionCard(
 fun TimeSlotGrid(
     slots: List<BookititSlot>,
     selectedTime: String?,
+    selectedDate: LocalDate? = null,
     onTimeSelected: (String) -> Unit
 ) {
+    val localTZ = remember { DateTimeUtils.safeTimeZone(null) }
+    val dateStr = selectedDate?.toString() ?: ""
+
     Column {
         val chunkedSlots = slots.chunked(3)
         chunkedSlots.forEach { rowSlots ->
             Row(modifier = Modifier.fillMaxWidth()) {
                 rowSlots.forEach { slot ->
                     val rawTime = slot.start.take(5)
-                    val displayTime = rawTime
+                    val localDT = remember(dateStr, rawTime, localTZ) {
+                        if (dateStr.isNotEmpty()) {
+                            DateTimeUtils.convertTeacherToLocal(dateStr, rawTime, "Europe/Madrid", localTZ)
+                        } else null
+                    }
+                    val displayTime = localDT?.time?.toString()?.take(5) ?: rawTime
                     val isSelected = rawTime == selectedTime
 
                     Card(
