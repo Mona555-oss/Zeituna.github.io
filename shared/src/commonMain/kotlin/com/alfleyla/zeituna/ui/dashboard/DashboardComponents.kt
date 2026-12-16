@@ -18,7 +18,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alfleyla.zeituna.data.models.Booking
-import com.alfleyla.zeituna.data.models.BookititEvent
+import com.alfleyla.zeituna.data.models.LessonEvent
 import com.alfleyla.zeituna.theme.TurquoisePrimary
 import com.alfleyla.zeituna.theme.TurquoiseDark
 import com.alfleyla.zeituna.utils.DateTimeUtils
@@ -89,7 +89,7 @@ fun PackageItem(
 
 @Composable
 fun LessonItem(
-    event: BookititEvent,
+    event: LessonEvent,
     showUnschedule: Boolean = false,
     onUnscheduleClick: () -> Unit = {}
 ) {

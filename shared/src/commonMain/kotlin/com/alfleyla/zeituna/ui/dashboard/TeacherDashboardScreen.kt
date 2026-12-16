@@ -33,7 +33,8 @@ fun TeacherDashboardScreen(
     onLogout: () -> Unit,
     onPackageClick: (com.alfleyla.zeituna.data.models.Booking) -> Unit,
     onNavigateToMaterials: () -> Unit,
-    onNavigateToAccount: () -> Unit
+    onNavigateToAccount: () -> Unit,
+    onNavigateToAvailability: () -> Unit = {}
 ) {
     val profile by viewModel.profile.collectAsState()
     val activePackages by viewModel.activePackages.collectAsState()
@@ -64,6 +65,16 @@ fun TeacherDashboardScreen(
                             expanded = showMenu,
                             onDismissRequest = { showMenu = false }
                         ) {
+                            DropdownMenuItem(onClick = {
+                                showMenu = false
+                                onNavigateToAvailability()
+                            }) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.DateRange, contentDescription = null, tint = TurquoisePrimary)
+                                    Spacer(Modifier.width(12.dp))
+                                    Text("My Availability")
+                                }
+                            }
                             DropdownMenuItem(onClick = {
                                 showMenu = false
                                 onNavigateToMaterials()
@@ -126,6 +137,17 @@ fun TeacherDashboardScreen(
                             modifier = Modifier.padding(top = 4.dp)
                         )
                     }
+                }
+
+                Button(
+                    onClick = onNavigateToAvailability,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    colors = ButtonDefaults.buttonColors(backgroundColor = TurquoiseDark),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Icon(Icons.Default.DateRange, contentDescription = null, tint = Color.White)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Set My Available Hours", color = Color.White)
                 }
 
                 Button(

@@ -1,6 +1,6 @@
 package com.alfleyla.zeituna.profile
 
-import com.alfleyla.zeituna.data.BookititApiService
+import com.alfleyla.zeituna.data.BookingRepository
 import com.alfleyla.zeituna.data.SupabaseClientObj
 import com.alfleyla.zeituna.data.models.*
 import com.alfleyla.zeituna.utils.platformLog
@@ -25,14 +25,14 @@ class ProfileViewModel : ViewModel() {
     private val _activePackages = MutableStateFlow<List<Booking>>(emptyList())
     val activePackages: StateFlow<List<Booking>> = _activePackages
 
-    private val _upcomingLessons = MutableStateFlow<List<BookititEvent>>(emptyList())
-    val upcomingLessons: StateFlow<List<BookititEvent>> = _upcomingLessons
+    private val _upcomingLessons = MutableStateFlow<List<LessonEvent>>(emptyList())
+    val upcomingLessons: StateFlow<List<LessonEvent>> = _upcomingLessons
 
-    private val _completedLessons = MutableStateFlow<List<BookititEvent>>(emptyList())
-    val completedLessons: StateFlow<List<BookititEvent>> = _completedLessons
+    private val _completedLessons = MutableStateFlow<List<LessonEvent>>(emptyList())
+    val completedLessons: StateFlow<List<LessonEvent>> = _completedLessons
 
-    private val _unscheduledLessons = MutableStateFlow<List<BookititEvent>>(emptyList())
-    val unscheduledLessons: StateFlow<List<BookititEvent>> = _unscheduledLessons
+    private val _unscheduledLessons = MutableStateFlow<List<LessonEvent>>(emptyList())
+    val unscheduledLessons: StateFlow<List<LessonEvent>> = _unscheduledLessons
 
     private val _materials = MutableStateFlow<Map<String, List<PromoCode>>>(emptyMap())
     val materials: StateFlow<Map<String, List<PromoCode>>> = _materials
@@ -49,8 +49,8 @@ class ProfileViewModel : ViewModel() {
     private val _showUnscheduleWarning = MutableStateFlow(false)
     val showUnscheduleWarning: StateFlow<Boolean> = _showUnscheduleWarning
 
-    private val _showReasonInput = MutableStateFlow<BookititEvent?>(null)
-    val showReasonInput: StateFlow<BookititEvent?> = _showReasonInput
+    private val _showReasonInput = MutableStateFlow<LessonEvent?>(null)
+    val showReasonInput: StateFlow<LessonEvent?> = _showReasonInput
 
     init {
         viewModelScope.launch {
@@ -79,7 +79,7 @@ class ProfileViewModel : ViewModel() {
         _materials.value = emptyMap()
     }
 
-    private fun getTeacherTimeZone(event: BookititEvent? = null): TimeZone {
+    private fun getTeacherTimeZone(event: LessonEvent? = null): TimeZone {
         val userProfile = _profile.value
         val tzId = if (userProfile?.role == "teacher") userProfile.time_zone else event?.teacher_timezone
         return DateTimeUtils.safeTimeZone(tzId, preferMadrid = true)
@@ -116,24 +116,11 @@ class ProfileViewModel : ViewModel() {
                 
                 val allBookings = fetchUserBookings(finalProfile)
                 
-                val apiEvents = try {
-                    if (isTeacher && finalProfile.bookitit_agenda_id != null) {
-                        val today = Clock.System.now().toLocalDateTime(sourceTZ).date
-                        val start = today.minus(30, DateTimeUnit.DAY).toString()
-                        val end = today.plus(60, DateTimeUnit.DAY).toString()
-                        BookititApiService.getAgendaEvents(finalProfile.bookitit_agenda_id, start, end, sourceTZStr)
-                    } else {
-                        val clientId = finalProfile.bookitit_client_id ?: BookititApiService.findClientByEmail(user.email ?: "")
-                        if (clientId != null) BookititApiService.getClientEvents(clientId, sourceTZStr) else emptyList()
-                    }
-                } catch (e: Exception) { emptyList() }
-
                 _activePackages.value = allBookings.filter { it.parent_package_id == null && it.remaining_lessons > 0 }
 
-                val mergedLessons = mutableListOf<BookititEvent>()
+                val mergedLessons = mutableListOf<LessonEvent>()
                 allBookings.filter { !it.start_date.isNullOrEmpty() || it.status == "unscheduled" }.forEach { booking ->
-                    mergedLessons.add(BookititEvent(
-                        bookitit_event_id = booking.bookitit_event_id,
+                    mergedLessons.add(LessonEvent(
                         date = booking.start_date ?: "",
                         start = booking.start_time ?: "",
                         end = booking.end_time ?: "",
@@ -144,20 +131,14 @@ class ProfileViewModel : ViewModel() {
                         parent_package_id = booking.parent_package_id,
                         client_name = booking.student_name,
                         unschedule_reason = booking.unschedule_reason,
-                        teacher_timezone = if (isTeacher) sourceTZStr else (booking.service?.teacher ?: "Europe/Madrid")
+                        teacher_timezone = booking.teacher_time_zone ?: if (isTeacher) sourceTZStr else "Europe/Madrid"
                     ))
                 }
 
-                apiEvents.forEach { apiEv ->
-                    if (mergedLessons.none { it.bookitit_event_id == apiEv.bookitit_event_id } && apiEv.status?.lowercase() != "deleted") {
-                        mergedLessons.add(apiEv)
-                    }
-                }
-
                 val now = Clock.System.now()
-                val upcoming = mutableListOf<BookititEvent>()
-                val completed = mutableListOf<BookititEvent>()
-                val unscheduled = mutableListOf<BookititEvent>()
+                val upcoming = mutableListOf<LessonEvent>()
+                val completed = mutableListOf<LessonEvent>()
+                val unscheduled = mutableListOf<LessonEvent>()
 
                 mergedLessons.forEach { event ->
                     if (event.status?.lowercase() == "unscheduled") {
@@ -306,7 +287,7 @@ class ProfileViewModel : ViewModel() {
         }
     }
 
-    private fun isPastLesson(event: BookititEvent, now: Instant, teacherTZ: TimeZone): Boolean {
+    private fun isPastLesson(event: LessonEvent, now: Instant, teacherTZ: TimeZone): Boolean {
         if (event.date.isEmpty() || event.start.isEmpty()) return false
         return try {
             val date = LocalDate.parse(event.date)
@@ -315,56 +296,37 @@ class ProfileViewModel : ViewModel() {
         } catch (e: Throwable) { false }
     }
 
-    fun requestUnschedule(lesson: BookititEvent) {
+    fun requestUnschedule(lesson: LessonEvent) {
         if (_profile.value?.role == "teacher" || !isWithin20Hours(lesson)) _showReasonInput.value = lesson
         else _showUnscheduleWarning.value = true
     }
 
-    private fun isWithin20Hours(lesson: BookititEvent): Boolean {
+    private fun isWithin20Hours(lesson: LessonEvent): Boolean {
         return try {
             val lessonStart = LocalDateTime(LocalDate.parse(lesson.date), DateTimeUtils.parseLocalTimeSafe(lesson.start)!!).toInstant(getTeacherTimeZone(lesson))
             (lessonStart - Clock.System.now()).inWholeHours <= 20
         } catch (e: Throwable) { false }
     }
 
-    fun performUnschedule(lesson: BookititEvent, reason: String? = null) {
+    fun performUnschedule(lesson: LessonEvent, reason: String? = null) {
         viewModelScope.launch {
             _isLoading.value = true
-            try {
-                val deleteResult = BookititApiService.deleteEvent(lesson.bookitit_event_id ?: "", true, if (_profile.value?.role == "teacher") "admin" else "client")
-                if (deleteResult.isSuccess) {
-                    markLessonAsUnscheduled(lesson, reason)
+            val lessonId = lesson.supabase_id
+            if (lessonId == null) {
+                _unscheduleMessage.value = "Failed: this lesson has no record to update."
+                _isLoading.value = false
+                return@launch
+            }
+            BookingRepository.cancelLesson(lessonId, reason)
+                .onSuccess {
                     _unscheduleMessage.value = "Unscheduled successfully"
                     loadProfileData()
-                } else {
-                    _unscheduleMessage.value = "Failed: ${deleteResult.exceptionOrNull()?.message}"
+                }
+                .onFailure { e ->
+                    _unscheduleMessage.value = "Failed: ${e.message}"
                     _isLoading.value = false
                 }
-            } catch (e: Exception) {
-                _unscheduleMessage.value = "Error: ${e.message}"
-                _isLoading.value = false
-            }
         }
-    }
-
-    private suspend fun markLessonAsUnscheduled(lesson: BookititEvent, reason: String?) {
-        val update = mapOf<String, Any?>("status" to "unscheduled", "bookitit_event_id" to null, "unschedule_reason" to reason)
-        if (!lesson.parent_package_id.isNullOrEmpty()) {
-            addLessonBackToPackage(lesson.parent_package_id!!)
-            SupabaseClientObj.client.postgrest["Bookings"].update(update) { filter { eq("id", lesson.supabase_id!!) } }
-        } else if (lesson.supabase_id != null) {
-            val booking = SupabaseClientObj.client.postgrest["Bookings"].select { filter { eq("id", lesson.supabase_id!!) } }.decodeSingleOrNull<Booking>()
-            booking?.let {
-                val upd = update.toMutableMap()
-                upd["remaining_lessons"] = it.remaining_lessons + 1
-                SupabaseClientObj.client.postgrest["Bookings"].update(upd) { filter { eq("id", lesson.supabase_id!!) } }
-            }
-        }
-    }
-
-    private suspend fun addLessonBackToPackage(packageId: String) {
-        val currentPkg = SupabaseClientObj.client.postgrest["Bookings"].select { filter { eq("id", packageId) } }.decodeSingleOrNull<Booking>()
-        currentPkg?.let { SupabaseClientObj.client.postgrest["Bookings"].update(mapOf("remaining_lessons" to (it.remaining_lessons + 1))) { filter { eq("id", packageId) } } }
     }
 
     private suspend fun fetchSupabaseProfile(userId: String): Profile? = try { 
@@ -391,10 +353,6 @@ class ProfileViewModel : ViewModel() {
                 if (user == null) {
                     _deleteStatus.value = Result.failure(Exception("Not logged in"))
                     return@launch
-                }
-                val profileData = _profile.value ?: fetchSupabaseProfile(user.id)
-                profileData?.bookitit_client_id?.let { clientId ->
-                    try { BookititApiService.deleteClient(clientId) } catch (e: Exception) {}
                 }
                 SupabaseClientObj.client.postgrest["profiles"].delete {
                     filter { eq("id", user.id) }

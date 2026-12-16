@@ -9,10 +9,12 @@ import com.alfleyla.zeituna.booking.BookingViewModel
 import com.alfleyla.zeituna.booking.CalendarBookingViewModel
 import com.alfleyla.zeituna.data.SupabaseClientObj
 import com.alfleyla.zeituna.data.models.LessonService
+import com.alfleyla.zeituna.profile.AvailabilityViewModel
 import com.alfleyla.zeituna.profile.ProfileViewModel
 import com.alfleyla.zeituna.theme.ZeitunaTheme
 import com.alfleyla.zeituna.ui.auth.LoginScreen
 import com.alfleyla.zeituna.ui.auth.RegisterScreen
+import com.alfleyla.zeituna.ui.dashboard.AvailabilityScreen
 import com.alfleyla.zeituna.ui.dashboard.TeacherDashboardScreen
 import com.alfleyla.zeituna.ui.dashboard.StudentDashboardScreen
 import com.alfleyla.zeituna.ui.booking.BookingScreen
@@ -28,7 +30,7 @@ import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.launch
 
 enum class Screen {
-    Login, Register, Dashboard, Booking, ServiceDetails, CalendarBooking, Materials, Account
+    Login, Register, Dashboard, Booking, ServiceDetails, CalendarBooking, Materials, Account, Availability
 }
 
 @Composable
@@ -108,7 +110,8 @@ fun App() {
                         },
                         onPackageClick = { },
                         onNavigateToMaterials = { currentScreen = Screen.Materials },
-                        onNavigateToAccount = { currentScreen = Screen.Account }
+                        onNavigateToAccount = { currentScreen = Screen.Account },
+                        onNavigateToAvailability = { currentScreen = Screen.Availability }
                     )
                 } else {
                     StudentDashboardScreen(
@@ -185,6 +188,15 @@ fun App() {
             Screen.Materials -> {
                 MaterialsScreen(
                     viewModel = profileViewModel,
+                    onBack = { currentScreen = Screen.Dashboard }
+                )
+            }
+            Screen.Availability -> {
+                val availabilityViewModel: AvailabilityViewModel = viewModel { AvailabilityViewModel() }
+                val profile by profileViewModel.profile.collectAsState()
+                AvailabilityScreen(
+                    viewModel = availabilityViewModel,
+                    teacherTimeZone = profile?.time_zone,
                     onBack = { currentScreen = Screen.Dashboard }
                 )
             }

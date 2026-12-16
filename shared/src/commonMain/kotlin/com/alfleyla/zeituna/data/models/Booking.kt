@@ -24,6 +24,7 @@ data class Booking(
     val start_time: String? = null,
     val end_time: String? = null,
     val bookitit_event_id: String? = null,
+    val teacher_time_zone: String? = null,
     val parent_package_id: String? = null,
     val expires_at: String? = null,
     val service: LessonService? = null,

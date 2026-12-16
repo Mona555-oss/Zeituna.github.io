@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.alfleyla.zeituna.data.models.BookititEvent
+import com.alfleyla.zeituna.data.models.LessonEvent
 import com.alfleyla.zeituna.theme.TurquoisePrimary
 
 @Composable

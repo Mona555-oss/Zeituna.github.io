@@ -29,7 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alfleyla.zeituna.booking.CalendarBookingViewModel
-import com.alfleyla.zeituna.data.models.BookititSlot
+import com.alfleyla.zeituna.data.models.TimeSlot
 import com.alfleyla.zeituna.data.models.LessonService
 import com.alfleyla.zeituna.theme.TurquoisePrimary
 import com.alfleyla.zeituna.theme.TurquoiseDark
@@ -82,7 +82,6 @@ fun CalendarBookingScreen(
         if (currentUrl.contains("payment=success")) {
             val savedDate = platformGetSessionData("pending_date")
             val savedTime = platformGetSessionData("pending_time")
-            val savedBId = platformGetSessionData("pending_bid")
             val savedSId = platformGetSessionData("pending_sid")
             
             if (!savedDate.isNullOrBlank() && !savedTime.isNullOrBlank()) {
@@ -94,11 +93,9 @@ fun CalendarBookingScreen(
                 selectedTime = savedTime
                 
                 viewModel.confirmBooking(
-                    bookititId = savedBId ?: service.bookitit_service_id ?: "",
                     supabaseId = savedSId ?: service.id ?: "",
                     date = savedDate,
                     time = savedTime,
-                    duration = service.duration,
                     lessonCount = service.count
                 )
             }
@@ -106,10 +103,8 @@ fun CalendarBookingScreen(
     }
 
     LaunchedEffect(selectedDate) {
-        service.bookitit_service_id?.let { sId ->
-            service.bookitit_agenda_id?.let { aId ->
-                viewModel.fetchAvailability(sId, selectedDate.toString(), aId)
-            }
+        service.id?.let { sId ->
+            viewModel.fetchAvailability(sId, selectedDate.toString())
         }
     }
 
@@ -253,12 +248,12 @@ fun CalendarBookingScreen(
 
                     Button(
                         onClick = {
-                            val bId = service.bookitit_service_id
                             val sId = service.id
                             val time = selectedTime
-                            
-                            if (bId != null && sId != null && time != null) {
-                                val marginCheck = viewModel.validateSchedulingMargin(selectedDate.toString(), time)
+                            val teacherTz = slots.firstOrNull { it.start == time }?.teacherTimeZone
+
+                            if (sId != null && time != null) {
+                                val marginCheck = viewModel.validateSchedulingMargin(selectedDate.toString(), time, teacherTz)
                                 if (marginCheck.isFailure) {
                                     showMarginDialog = true
                                     return@Button
@@ -266,11 +261,9 @@ fun CalendarBookingScreen(
 
                                 if (isPrepaid) {
                                     viewModel.schedulePackageLesson(
-                                        bookititId = bId,
                                         bookingId = existingBookingId!!,
                                         date = selectedDate.toString(),
-                                        time = time,
-                                        duration = service.duration
+                                        time = time
                                     )
                                 } else {
                                     if (showTermsSection && agreedToTerms) {
@@ -279,7 +272,6 @@ fun CalendarBookingScreen(
                                     
                                     platformPutSessionData("pending_date", selectedDate.toString())
                                     platformPutSessionData("pending_time", time)
-                                    platformPutSessionData("pending_bid", bId)
                                     platformPutSessionData("pending_sid", sId)
                                     
                                     val businessEmail = "mona@silentframes.net"
@@ -494,7 +486,7 @@ fun DateSelectionCard(
 
 @Composable
 fun TimeSlotGrid(
-    slots: List<BookititSlot>,
+    slots: List<TimeSlot>,
     selectedTime: String?,
     selectedDate: LocalDate? = null,
     onTimeSelected: (String) -> Unit
@@ -510,7 +502,7 @@ fun TimeSlotGrid(
                     val rawTime = slot.start.take(5)
                     val localDT = remember(dateStr, rawTime, localTZ) {
                         if (dateStr.isNotEmpty()) {
-                            DateTimeUtils.convertTeacherToLocal(dateStr, rawTime, "Europe/Madrid", localTZ)
+                            DateTimeUtils.convertTeacherToLocal(dateStr, rawTime, slot.teacherTimeZone, localTZ)
                         } else null
                     }
                     val displayTime = localDT?.time?.toString()?.take(5) ?: rawTime
