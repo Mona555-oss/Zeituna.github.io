@@ -39,6 +39,7 @@ fun App() {
     var selectedService by remember { mutableStateOf<LessonService?>(null) }
     var selectedBookingId by remember { mutableStateOf<String?>(null) }
     var appliedDiscount by remember { mutableStateOf(0.0) }
+    var appliedPromoCode by remember { mutableStateOf<String?>(null) }
     
     val scope = rememberCoroutineScope()
     val sessionStatus = SupabaseClientObj.client.auth.sessionStatus.collectAsState(SessionStatus.NotAuthenticated(isSignOut = false))
@@ -123,12 +124,14 @@ fun App() {
                         onBuyClick = {
                             selectedBookingId = null
                             appliedDiscount = 0.0
+                            appliedPromoCode = null
                             currentScreen = Screen.Booking
                         },
                         onPackageClick = { pkg ->
                             selectedService = pkg.service
                             selectedBookingId = pkg.id
                             appliedDiscount = 0.0
+                            appliedPromoCode = null
                             currentScreen = Screen.CalendarBooking
                         },
                         onNavigateToMaterials = { currentScreen = Screen.Materials },
@@ -148,10 +151,11 @@ fun App() {
                         }
                     },
                     onNavigateToMaterials = { currentScreen = Screen.Materials },
-                    onServiceClick = { service, discount ->
+                    onServiceClick = { service, discount, code ->
                         selectedService = service
                         selectedBookingId = null
                         appliedDiscount = discount
+                        appliedPromoCode = code
                         currentScreen = Screen.ServiceDetails
                     }
                 )
@@ -172,6 +176,7 @@ fun App() {
                         viewModel = calendarViewModel,
                         service = service.copy(price = service.price - appliedDiscount),
                         existingBookingId = selectedBookingId,
+                        promoCode = appliedPromoCode,
                         onBack = { 
                             if (selectedBookingId != null) {
                                 currentScreen = Screen.Dashboard

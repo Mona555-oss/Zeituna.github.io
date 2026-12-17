@@ -37,7 +37,7 @@ fun BookingScreen(
     onBackToProfile: () -> Unit,
     onLogout: () -> Unit,
     onNavigateToMaterials: () -> Unit,
-    onServiceClick: (LessonService, Double) -> Unit
+    onServiceClick: (LessonService, Double, String?) -> Unit
 ) {
     val services by viewModel.services.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
@@ -152,7 +152,7 @@ fun BookingScreen(
                     ServiceItem(
                         service = service,
                         appliedDiscount = discount,
-                        onClick = { onServiceClick(service, discount) }
+                        onClick = { onServiceClick(service, discount, if (isMatched) activePromo!!.code else null) }
                     )
                 }
                 

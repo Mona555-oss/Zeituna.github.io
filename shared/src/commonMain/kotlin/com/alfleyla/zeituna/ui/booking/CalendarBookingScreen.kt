@@ -30,22 +30,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alfleyla.zeituna.booking.CalendarBookingViewModel
 import com.alfleyla.zeituna.data.models.TimeSlot
+import com.alfleyla.zeituna.data.PaymentRepository
 import com.alfleyla.zeituna.data.models.LessonService
 import com.alfleyla.zeituna.theme.TurquoisePrimary
 import com.alfleyla.zeituna.theme.TurquoiseDark
 import com.alfleyla.zeituna.utils.*
-import io.ktor.http.*
 import kotlinx.datetime.*
 import org.jetbrains.compose.resources.painterResource
 import silentspace.shared.generated.resources.Res
 import silentspace.shared.generated.resources.bg
 import silentspace.shared.generated.resources.style
-import kotlin.math.roundToInt
 @Composable
 fun CalendarBookingScreen(
     viewModel: CalendarBookingViewModel,
     service: LessonService,
     existingBookingId: String? = null,
+    promoCode: String? = null,
     onBack: () -> Unit,
     onSuccess: () -> Unit
 ) {
@@ -82,22 +82,17 @@ fun CalendarBookingScreen(
         if (currentUrl.contains("payment=success")) {
             val savedDate = platformGetSessionData("pending_date")
             val savedTime = platformGetSessionData("pending_time")
-            val savedSId = platformGetSessionData("pending_sid")
-            
-            if (!savedDate.isNullOrBlank() && !savedTime.isNullOrBlank()) {
+            val orderId = PaymentRepository.orderIdFromReturnUrl(currentUrl)
+
+            if (!savedDate.isNullOrBlank() && !savedTime.isNullOrBlank() && orderId != null) {
                 platformPutSessionData("pending_date", "")
                 platformPutSessionData("pending_time", "")
                 platformClearUrlParams()
-                
+
                 selectedDate = LocalDate.parse(savedDate)
                 selectedTime = savedTime
-                
-                viewModel.confirmBooking(
-                    supabaseId = savedSId ?: service.id ?: "",
-                    date = savedDate,
-                    time = savedTime,
-                    lessonCount = service.count
-                )
+
+                viewModel.completeCheckout(paypalOrderId = orderId, date = savedDate, time = savedTime)
             }
         }
     }
@@ -273,31 +268,16 @@ fun CalendarBookingScreen(
                                     platformPutSessionData("pending_date", selectedDate.toString())
                                     platformPutSessionData("pending_time", time)
                                     platformPutSessionData("pending_sid", sId)
-                                    
-                                    val businessEmail = "mona@silentframes.net"
-                                    val currentPrice = freshServiceDetails?.price ?: service.price
-                                    val currentName = freshServiceDetails?.course_name ?: service.course_name
-                                    
-                                    var shortName = currentName.filter { it.isLetterOrDigit() || it.isWhitespace() }.take(20).trim()
-                                    if (shortName.isEmpty()) shortName = "Lesson"
-                                    
-                                    val totalCents = (currentPrice * 100.0).roundToInt()
-                                    val formattedAmount = "${totalCents / 100}.${(totalCents % 100).toString().padStart(2, '0')}"
-                                    
-                                    val baseUrl = platformGetCurrentUrl().substringBefore("?")
-                                    val returnUrl = if (baseUrl.endsWith("/")) "${baseUrl}?payment=success" else "$baseUrl/?payment=success"
-                                    
-                                    val paypalUrl = "https://www.paypal.com/cgi-bin/webscr?" +
-                                            "cmd=_xclick" +
-                                            "&business=${businessEmail.encodeURLParameter()}" +
-                                            "&item_name=${shortName.encodeURLParameter()}" +
-                                            "&amount=${formattedAmount.encodeURLParameter()}" +
-                                            "&currency_code=USD" +
-                                            "&no_shipping=1" +
-                                            "&return=${returnUrl.encodeURLParameter()}" +
-                                            "&rm=1"
-                                    
-                                    platformOpenUrl(paypalUrl)
+
+                                    // The server decides the price; we only say which course and promo code.
+                                    val baseUrl = platformGetCurrentUrl().substringBefore("?").substringBefore("#")
+                                    viewModel.startCheckout(
+                                        serviceId = sId,
+                                        promoCode = promoCode,
+                                        date = selectedDate.toString(),
+                                        time = time,
+                                        returnBase = baseUrl
+                                    )
                                 }
                             }
                         },
