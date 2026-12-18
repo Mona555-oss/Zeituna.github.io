@@ -6,6 +6,7 @@ import com.alfleyla.zeituna.data.SupabaseClientObj
 import com.alfleyla.zeituna.data.models.*
 import com.alfleyla.zeituna.utils.platformGetCurrentUrl
 import com.alfleyla.zeituna.utils.platformGetSessionData
+import com.alfleyla.zeituna.utils.platformGetTimeZoneId
 import com.alfleyla.zeituna.utils.platformLog
 import com.alfleyla.zeituna.utils.DateTimeUtils
 import io.github.jan.supabase.auth.auth
@@ -80,6 +81,25 @@ class ProfileViewModel : ViewModel() {
         }
     }
 
+    /**
+     * Saves the time zone of the student's device, so emails show lesson times in it.
+     * A teacher's time zone is never touched: their weekly hours depend on it.
+     */
+    private fun rememberStudentTimeZone(saved: Profile) {
+        if (saved.role == "teacher") return
+        val zone = platformGetTimeZoneId()
+        if (!zone.contains("/") || zone == saved.time_zone) return
+        viewModelScope.launch {
+            try {
+                SupabaseClientObj.client.postgrest["profiles"].update(mapOf("time_zone" to zone)) {
+                    filter { eq("id", saved.id) }
+                }
+            } catch (e: Exception) {
+                platformLog("ProfileVM", "Saving time zone failed: ${e.message}", true)
+            }
+        }
+    }
+
     /** Finishes purchases that were approved on PayPal while the student never came back to the website. */
     private fun finishOpenPayments() {
         if (calendarFinishesPayment) {
@@ -140,6 +160,7 @@ class ProfileViewModel : ViewModel() {
                 }
 
                 _profile.value = finalProfile
+                if (dbProfile != null) rememberStudentTimeZone(dbProfile)
                 
                 val isTeacher = finalProfile.role == "teacher"
                 val sourceTZ = getTeacherTimeZone()
