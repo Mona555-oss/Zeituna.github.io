@@ -144,7 +144,7 @@ class CalendarBookingViewModel : ViewModel() {
     fun startCheckout(serviceId: String, promoCode: String?, date: String, time: String, returnBase: String) {
         viewModelScope.launch {
             _isLoading.value = true
-            PaymentRepository.startCheckout(serviceId, promoCode, returnBase)
+            PaymentRepository.startCheckout(serviceId, promoCode, date, time, returnBase)
                 .onSuccess { checkout ->
                     when (checkout) {
                         is PaymentRepository.Checkout.GoToPayPal -> {
@@ -152,7 +152,7 @@ class CalendarBookingViewModel : ViewModel() {
                             platformOpenUrl(checkout.url) // page leaves; keep the spinner
                         }
                         is PaymentRepository.Checkout.Paid -> {
-                            performScheduling(checkout.bookingId, date, time, packageJustPurchased = true)
+                            showPurchaseResult(checkout.purchase, date, time)
                             _isLoading.value = false
                         }
                     }
@@ -165,15 +165,15 @@ class CalendarBookingViewModel : ViewModel() {
         }
     }
 
-    /** Called when the student returns from PayPal: confirms the payment, then books the chosen time. */
+    /** Called when the student returns from PayPal: the server confirms the payment and books the chosen time. */
     fun completeCheckout(paypalOrderId: String, date: String, time: String) {
         viewModelScope.launch {
             _isLoading.value = true
             try {
                 PaymentRepository.completeCheckout(paypalOrderId)
-                    .onSuccess { bookingId ->
-                        platformLog("CalendarVM", "Payment confirmed, package $bookingId")
-                        performScheduling(bookingId, date, time, packageJustPurchased = true)
+                    .onSuccess { purchase ->
+                        platformLog("CalendarVM", "Payment confirmed, package ${purchase.booking_id}")
+                        showPurchaseResult(purchase, date, time)
                     }
                     .onFailure { e ->
                         platformLog("CalendarVM", "Payment confirmation failed: ${e.message}", true)
@@ -213,6 +213,23 @@ class CalendarBookingViewModel : ViewModel() {
         }
     }
 
+    private suspend fun showPurchaseResult(purchase: PaymentRepository.Purchase, date: String, time: String) {
+        when {
+            purchase.lesson_id != null -> _bookingStatus.value = Result.success(true)
+            purchase.lesson_error != null -> showTimeNotBooked(purchase.booking_id, date, purchase.lesson_error)
+            // The server saved the package but did not get to the time: book it from here.
+            else -> performScheduling(purchase.booking_id, date, time, packageJustPurchased = true)
+        }
+    }
+
+    private suspend fun showTimeNotBooked(bookingId: String, date: String, reason: String?) {
+        _bookingStatus.value = Result.failure(
+            Exception("Your purchase is saved, but this time could not be booked: $reason You can schedule the lesson from your dashboard.")
+        )
+        // The time may have just been taken: refresh the list.
+        fetchServiceDetailsForRefresh(bookingId, date)
+    }
+
     private suspend fun performScheduling(bookingId: String, date: String, time: String, packageJustPurchased: Boolean = false) {
         platformLog("CalendarVM", "Booking lesson from package $bookingId at $date $time")
         BookingRepository.bookLesson(bookingId, date, time)
@@ -221,12 +238,13 @@ class CalendarBookingViewModel : ViewModel() {
             }
             .onFailure { e ->
                 platformLog("CalendarVM", "Booking failed: ${e.message}", true)
-                _bookingStatus.value = Result.failure(
-                    if (packageJustPurchased) Exception("Your purchase is saved, but this time could not be booked: ${e.message} You can schedule the lesson from your dashboard.")
-                    else e
-                )
-                // The time may have just been taken: refresh the list.
-                fetchServiceDetailsForRefresh(bookingId, date)
+                if (packageJustPurchased) {
+                    showTimeNotBooked(bookingId, date, e.message)
+                } else {
+                    _bookingStatus.value = Result.failure(e)
+                    // The time may have just been taken: refresh the list.
+                    fetchServiceDetailsForRefresh(bookingId, date)
+                }
             }
     }
 

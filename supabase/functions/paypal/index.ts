@@ -3,12 +3,21 @@
 // The only place that talks to PayPal and the only way a paid package is
 // created. The website calls it with the logged-in user's token.
 //
-//   { action: "create",  service_id, promo_code?, return_base }
+//   { action: "create",  service_id, promo_code?, return_base, lesson_date?, lesson_time? }
 //       -> { ok: true, approve_url }           (send the student to PayPal)
-//       -> { ok: true, booking_id }            (price was 0: package created)
-//   { action: "capture", order_id }
-//       -> { ok: true, booking_id }            (PayPal confirmed: package created)
+//       -> { ok: true, booking_id, ... }       (price was 0: package created)
+//   { action: "capture", order_id }            (student came back from PayPal)
+//       -> { ok: true, booking_id, lesson_id, lesson_error }
+//   { action: "recover" }                      (student opened the site)
+//       -> { ok: true, recovered: [{ booking_id, lesson_id, lesson_error }] }
 //   Any problem -> { ok: false, error: "plain message" }
+//
+// PayPal also calls it directly (a "webhook") when a student approves a
+// payment, so the purchase is finished even if they never come back.
+// "Verify JWT" must be OFF for this function, or PayPal cannot reach it.
+// That is safe: website calls are checked in getUser(), and nothing in a
+// PayPal message is trusted. We only take the order number from it and ask
+// PayPal itself what the state of that order is.
 //
 // Secrets (Supabase -> Edge Functions -> Secrets):
 //   PAYPAL_CLIENT_ID, PAYPAL_SECRET   from developer.paypal.com -> Apps & Credentials
@@ -27,9 +36,9 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const reply = (body: Record<string, unknown>) =>
+const reply = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), {
-    status: 200,
+    status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
@@ -118,15 +127,24 @@ async function createOrder(userId: string, input: any) {
   }
   const amount = money(price);
 
+  // Remember the chosen time, so it can be booked without the browser.
+  const lesson: Record<string, string> = {};
+  if (input.lesson_date && input.lesson_time) {
+    const date = String(input.lesson_date);
+    const time = String(input.lesson_time).slice(0, 5);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{1,2}:\d{2}$/.test(time)) throw new UserError("Invalid lesson time.");
+    lesson.lesson_date = date;
+    lesson.lesson_time = time;
+  }
+
   const { data: payment, error } = await admin.from("payments")
-    .insert({ user_id: userId, service_id: serviceId, promo_id: promoId, amount, currency: CURRENCY })
+    .insert({ user_id: userId, service_id: serviceId, promo_id: promoId, amount, currency: CURRENCY, ...lesson })
     .select().single();
   if (error) throw new Error(`Could not start payment: ${error.message}`);
 
   // Fully discounted: nothing to pay.
   if (Number(amount) === 0) {
-    const bookingId = await completePayment(payment.id, null, 0);
-    return { ok: true, booking_id: bookingId };
+    return { ok: true, ...(await finish(payment, null, 0)) };
   }
 
   // Only send students back to our own site.
@@ -165,49 +183,178 @@ async function createOrder(userId: string, input: any) {
     throw new Error(`PayPal could not create the order (${status}): ${JSON.stringify(body).slice(0, 300)}`);
   }
 
-  await admin.from("payments").update({ paypal_order_id: body.id }).eq("id", payment.id);
+  // Without the saved order number we could never finish this payment, so
+  // stop here rather than send the student to pay.
+  const { error: saveError } = await admin.from("payments").update({ paypal_order_id: body.id }).eq("id", payment.id);
+  if (saveError) throw new Error(`Could not start payment: ${saveError.message}`);
   const approve = (body.links ?? []).find((l: any) => l.rel === "payer-action" || l.rel === "approve");
   if (!approve) throw new Error("PayPal did not return a payment page.");
   return { ok: true, approve_url: approve.href };
 }
 
 // --------------------------------------------------------------- capture
-async function captureOrder(userId: string, input: any) {
-  const orderId = String(input.order_id ?? "");
-  if (!orderId) throw new UserError("Missing PayPal order.");
+type Finished = { booking_id: string; lesson_id?: string | null; lesson_error?: string | null };
 
-  const { data: payment } = await admin.from("payments").select("*").eq("paypal_order_id", orderId).maybeSingle();
-  if (!payment || payment.user_id !== userId) throw new UserError("This payment could not be found.");
-  if (payment.status === "completed") return { ok: true, booking_id: payment.booking_id };
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const orderPath = (orderId: string) => `/v2/checkout/orders/${encodeURIComponent(orderId)}`;
 
-  // Take the money. If it was already taken (page reloaded), read the order instead.
-  let { status, body } = await paypal(`/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, {
-    method: "POST",
-    headers: { "PayPal-Request-Id": `capture-${payment.id}` },
-  });
-  if (status === 422 && JSON.stringify(body).includes("ORDER_ALREADY_CAPTURED")) {
-    ({ status, body } = await paypal(`/v2/checkout/orders/${encodeURIComponent(orderId)}`));
-  }
-  if (status >= 300) {
-    if (JSON.stringify(body).includes("INSTRUMENT_DECLINED")) {
-      throw new UserError("PayPal declined the payment. Please try again with another payment method.");
+// Takes the money for an approved order and saves what was bought. Safe to
+// call several times, also at the same moment (student returning while PayPal
+// notifies us): the money is taken once and the package is created once.
+async function settle(payment: any): Promise<Finished> {
+  if (payment.status === "completed") return await bookSavedTime(payment, payment.booking_id);
+
+  let { status, body } = await paypal(orderPath(payment.paypal_order_id));
+  if (status >= 300) throw new Error(`PayPal could not find the order (${status}).`);
+
+  if (body.status !== "COMPLETED") {
+    // Check before taking money: the same promo code may have been used in another purchase.
+    if (payment.promo_id) {
+      const { data: profile } = await admin.from("profiles").select("used_promos").eq("id", payment.user_id).maybeSingle();
+      if (usedPromoIds(profile?.used_promos).includes(String(payment.promo_id))) {
+        await markFailed(payment.id);
+        throw new UserError("This promo code was already used for another purchase. You have not been charged.");
+      }
     }
-    throw new Error(`PayPal could not complete the payment (${status}): ${JSON.stringify(body).slice(0, 300)}`);
+
+    ({ status, body } = await paypal(`${orderPath(payment.paypal_order_id)}/capture`, {
+      method: "POST",
+      headers: { "PayPal-Request-Id": `capture-${payment.id}`, Prefer: "return=representation" },
+    }));
+    if (status >= 300) {
+      const problem = JSON.stringify(body);
+      if (problem.includes("INSTRUMENT_DECLINED")) {
+        throw new UserError("PayPal declined the payment. Please try again with another payment method.");
+      }
+      if (problem.includes("ORDER_NOT_APPROVED")) {
+        throw new UserError("The payment was not finished on PayPal. You have not been charged.");
+      }
+      // Another request may be taking the money right now: look at the result.
+      for (let i = 0; i < 3 && body.status !== "COMPLETED"; i++) {
+        if (i > 0) await sleep(1500);
+        ({ body } = await paypal(orderPath(payment.paypal_order_id)));
+      }
+      if (body.status !== "COMPLETED") {
+        throw new Error(`PayPal could not complete the payment (${status}): ${problem.slice(0, 300)}`);
+      }
+    }
   }
 
   const unit = body.purchase_units?.[0];
-  const capture = unit?.payments?.captures?.[0];
-  const paidOk = body.status === "COMPLETED" && capture?.status === "COMPLETED";
-  if (!paidOk) {
-    throw new UserError("PayPal has not confirmed this payment yet. If money was taken, please contact us.");
+  const captures: any[] = unit?.payments?.captures ?? [];
+  const capture = captures.find((c) => c.status === "COMPLETED");
+  if (!capture) {
+    if (captures.some((c) => c.status === "PENDING")) {
+      throw new UserError("PayPal is still processing this payment. Your package will appear on your dashboard when it is done.");
+    }
+    throw new UserError("PayPal has not confirmed this payment. If money was taken, please contact us.");
   }
   if (capture.amount?.currency_code !== CURRENCY || (unit.custom_id && unit.custom_id !== payment.id)) {
-    await admin.from("payments").update({ status: "failed" }).eq("id", payment.id);
+    await markFailed(payment.id);
     throw new Error("The PayPal payment does not match this order.");
   }
+  return await finish(payment, capture.id, Number(capture.amount.value));
+}
 
-  const bookingId = await completePayment(payment.id, capture.id, Number(capture.amount.value));
-  return { ok: true, booking_id: bookingId };
+const markFailed = (paymentId: string) =>
+  admin.from("payments").update({ status: "failed" }).eq("id", paymentId).eq("status", "created");
+
+async function finish(payment: any, captureId: string | null, amount: number): Promise<Finished> {
+  return await bookSavedTime(payment, await completePayment(payment.id, captureId, amount));
+}
+
+// The package is already safe here, so a problem with the time never fails the purchase.
+async function bookSavedTime(payment: any, bookingId: string): Promise<Finished> {
+  if (!payment.lesson_date) return { booking_id: bookingId };
+  const { data, error } = await admin.rpc("book_paid_lesson", { p_payment_id: payment.id });
+  if (error) {
+    console.error("book_paid_lesson:", error.message);
+    return { booking_id: bookingId };
+  }
+  return { booking_id: bookingId, lesson_id: data?.lesson_id ?? null, lesson_error: data?.lesson_error ?? null };
+}
+
+async function captureOrder(userId: string, input: any) {
+  const orderId = String(input.order_id ?? "");
+  if (!orderId) throw new UserError("Missing PayPal order.");
+  const { data: payment } = await admin.from("payments").select("*").eq("paypal_order_id", orderId).maybeSingle();
+  if (!payment || payment.user_id !== userId) throw new UserError("This payment could not be found.");
+  return { ok: true, ...(await settle(payment)) };
+}
+
+// Finishes a payment without the student present. Returns null when there is
+// nothing to finish (for example, the student never approved it).
+async function settleInBackground(payment: any): Promise<Finished | null> {
+  if (payment.status === "created") {
+    const { status, body } = await paypal(orderPath(payment.paypal_order_id));
+    if (status === 404) {   // PayPal forgets orders that were never paid
+      await markFailed(payment.id);
+      return null;
+    }
+    if (status >= 300) throw new Error(`PayPal could not read the order (${status}).`);
+    if (body.status !== "APPROVED" && body.status !== "COMPLETED") return null;
+
+    // If the student gave up and bought the same course again, do not charge twice.
+    if (body.status === "APPROVED") {
+      const { data: newer } = await admin.from("payments").select("id")
+        .eq("user_id", payment.user_id).eq("service_id", payment.service_id)
+        .eq("status", "completed").gt("created_at", payment.created_at).limit(1);
+      if (newer?.length) {
+        await markFailed(payment.id);
+        return null;
+      }
+    }
+  } else if (payment.status !== "completed") {
+    return null;
+  }
+  return await settle(payment);
+}
+
+// --------------------------------------------------------------- recover
+async function recoverPayments(userId: string) {
+  const since = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
+  const { data: open } = await admin.from("payments").select("*")
+    .eq("user_id", userId).eq("status", "created").gt("created_at", since)
+    .not("paypal_order_id", "is", null)
+    .order("created_at", { ascending: false }).limit(5);
+  const recovered: Finished[] = [];
+  for (const payment of open ?? []) {
+    try {
+      const done = await settleInBackground(payment);
+      if (done) recovered.push(done);
+    } catch (e) {
+      console.error("recover:", payment.id, e instanceof Error ? e.message : String(e));
+    }
+  }
+  return { ok: true, recovered };
+}
+
+// ------------------------------------------------- notification from PayPal
+async function paypalNotification(event: any) {
+  const type = String(event?.event_type ?? "");
+  const orderId = type === "CHECKOUT.ORDER.APPROVED"
+    ? event.resource?.id
+    : type === "PAYMENT.CAPTURE.COMPLETED"
+    ? event.resource?.supplementary_data?.related_ids?.order_id
+    : null;
+  if (!orderId) return reply({ ok: true, ignored: true });
+
+  const { data: payment, error } = await admin.from("payments").select("*")
+    .eq("paypal_order_id", String(orderId)).maybeSingle();
+  if (error) return reply({ ok: false }, 500);
+  if (!payment) return reply({ ok: true, ignored: true });
+
+  try {
+    const done = await settleInBackground(payment);
+    if (done && payment.lesson_date && !done.lesson_id && !done.lesson_error) {
+      throw new Error("The package is saved but the lesson time is not booked yet.");
+    }
+    return reply({ ok: true });
+  } catch (e) {
+    console.error("paypal notification:", payment.id, e instanceof Error ? e.message : String(e));
+    // An error status makes PayPal send the notification again later.
+    return e instanceof UserError ? reply({ ok: true }) : reply({ ok: false }, 500);
+  }
 }
 
 async function completePayment(paymentId: string, captureId: string | null, amount: number) {
@@ -224,10 +371,13 @@ async function completePayment(paymentId: string, captureId: string | null, amou
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
-    const user = await getUser(req);
     const input = await req.json().catch(() => ({}));
+    if (input?.event_type) return await paypalNotification(input);
+
+    const user = await getUser(req);
     if (input.action === "create") return reply(await createOrder(user.id, input));
     if (input.action === "capture") return reply(await captureOrder(user.id, input));
+    if (input.action === "recover") return reply(await recoverPayments(user.id));
     return reply({ ok: false, error: "Unknown action." });
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);

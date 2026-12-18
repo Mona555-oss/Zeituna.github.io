@@ -29,7 +29,23 @@ object PaymentRepository {
         val ok: Boolean = false,
         val error: String? = null,
         val approve_url: String? = null,
-        val booking_id: String? = null
+        val booking_id: String? = null,
+        val lesson_id: String? = null,
+        val lesson_error: String? = null,
+        val recovered: List<Purchase> = emptyList()
+    ) {
+        fun purchase(): Purchase? = booking_id?.let { Purchase(it, lesson_id, lesson_error) }
+    }
+
+    /**
+     * A finished purchase. The server also books the chosen time: [lesson_id] is set when that
+     * worked, [lesson_error] says why it did not (the student keeps the package either way).
+     */
+    @Serializable
+    data class Purchase(
+        val booking_id: String,
+        val lesson_id: String? = null,
+        val lesson_error: String? = null
     )
 
     /** What happens after starting a checkout. */
@@ -37,29 +53,43 @@ object PaymentRepository {
         /** Send the student to this PayPal page. */
         data class GoToPayPal(val url: String) : Checkout()
         /** Nothing to pay (fully discounted): the package already exists. */
-        data class Paid(val bookingId: String) : Checkout()
+        data class Paid(val purchase: Purchase) : Checkout()
     }
 
-    suspend fun startCheckout(serviceId: String, promoCode: String?, returnBase: String): Result<Checkout> = runCatching {
+    /** [date] and [time] (teacher's time zone) are saved with the payment, so the server can book them itself. */
+    suspend fun startCheckout(
+        serviceId: String, promoCode: String?, date: String, time: String, returnBase: String
+    ): Result<Checkout> = runCatching {
         val reply = call(buildJsonObject {
             put("action", "create")
             put("service_id", serviceId)
             put("promo_code", promoCode?.takeIf { it.isNotBlank() })
+            put("lesson_date", date)
+            put("lesson_time", time)
             put("return_base", returnBase)
         })
+        val purchase = reply.purchase()
         when {
             reply.approve_url != null -> Checkout.GoToPayPal(reply.approve_url)
-            reply.booking_id != null -> Checkout.Paid(reply.booking_id)
+            purchase != null -> Checkout.Paid(purchase)
             else -> throw Exception("The payment could not be started.")
         }
     }
 
-    /** Called when the student comes back from PayPal. Returns the new package id. */
-    suspend fun completeCheckout(paypalOrderId: String): Result<String> = runCatching {
+    /** Called when the student comes back from PayPal. */
+    suspend fun completeCheckout(paypalOrderId: String): Result<Purchase> = runCatching {
         call(buildJsonObject {
             put("action", "capture")
             put("order_id", paypalOrderId)
-        }).booking_id ?: throw Exception("The payment could not be confirmed.")
+        }).purchase() ?: throw Exception("The payment could not be confirmed.")
+    }
+
+    /**
+     * Finishes purchases the student approved on PayPal without coming back to the website.
+     * Returns what was finished now (usually nothing).
+     */
+    suspend fun recoverPurchases(): Result<List<Purchase>> = runCatching {
+        call(buildJsonObject { put("action", "recover") }).recovered
     }
 
     private suspend fun call(body: JsonObject): Reply {

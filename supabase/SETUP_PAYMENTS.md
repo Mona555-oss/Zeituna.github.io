@@ -57,7 +57,29 @@ Sandbox **Personal** account. Check:
 
 ## Good to know
 - If a student closes PayPal without paying, **no money is taken** and no package is created.
-- Money is only taken when the student returns to the site. If they pay but
-  their internet drops before returning, PayPal holds the approved order but
-  does not take the money; they can simply buy again.
+- If a student pays but never returns to the site, PayPal notifies the server, which
+  takes the money, saves the package and books the chosen time (see below).
 - The old `smart-worker` Edge Function (Bookiit proxy) is no longer used and can be deleted.
+
+# Finishing payments when the student does not return
+
+Do these in order. All of them are safe while the current website is live.
+
+1. **SQL Editor**: run `supabase/migrations/20261219_finish_payments.sql`.
+2. **Edge Functions → paypal → Code**: replace everything with the new
+   `supabase/functions/paypal/index.ts` and click **Deploy**.
+3. **Edge Functions → paypal → Details/Settings**: switch **Verify JWT** OFF and save.
+   PayPal has no Supabase login, so its messages are blocked while this is on.
+   The function checks the student's login itself, and never trusts what a
+   message says: it always asks PayPal for the real state of the order.
+   Check this switch again after every new deploy.
+4. **developer.paypal.com → Apps & Credentials → Live → your app → Webhooks → Add Webhook**:
+   - URL: `https://rdtxtuuqlqvluwuneyta.supabase.co/functions/v1/paypal`
+   - Events: **Checkout order approved** and **Payment capture completed**
+5. Test: buy the cheap package, and close the tab as soon as PayPal says the payment
+   is done, before it returns to the site. Within a minute, the dashboard should
+   show the package and the lesson.
+6. Merge `feature/payment-auto-complete` into `source` and push.
+
+If the chosen time was taken in the meantime, the package is still saved. The reason is
+in **Table Editor → payments → lesson_error**, and the student can pick another time.

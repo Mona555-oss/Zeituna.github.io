@@ -1,8 +1,11 @@
 package com.alfleyla.zeituna.profile
 
 import com.alfleyla.zeituna.data.BookingRepository
+import com.alfleyla.zeituna.data.PaymentRepository
 import com.alfleyla.zeituna.data.SupabaseClientObj
 import com.alfleyla.zeituna.data.models.*
+import com.alfleyla.zeituna.utils.platformGetCurrentUrl
+import com.alfleyla.zeituna.utils.platformGetSessionData
 import com.alfleyla.zeituna.utils.platformLog
 import com.alfleyla.zeituna.utils.DateTimeUtils
 import io.github.jan.supabase.auth.auth
@@ -52,6 +55,11 @@ class ProfileViewModel : ViewModel() {
     private val _showReasonInput = MutableStateFlow<LessonEvent?>(null)
     val showReasonInput: StateFlow<LessonEvent?> = _showReasonInput
 
+    // True when this page was opened by PayPal sending the student back in the same tab. The
+    // calendar screen finishes that purchase and shows the result, so we leave it alone here.
+    private var calendarFinishesPayment =
+        platformGetCurrentUrl().contains("payment=success") && !platformGetSessionData("pending_date").isNullOrBlank()
+
     init {
         viewModelScope.launch {
             try {
@@ -60,6 +68,7 @@ class ProfileViewModel : ViewModel() {
                     if (status is SessionStatus.Authenticated) {
                         loadProfileData()
                         fetchMaterials()
+                        finishOpenPayments()
                     } else if (status is SessionStatus.NotAuthenticated) {
                         _profile.value = null
                         clearData()
@@ -68,6 +77,28 @@ class ProfileViewModel : ViewModel() {
             } catch (e: Exception) {
                 platformLog("ProfileVM", "Init error: ${e.message}", true)
             }
+        }
+    }
+
+    /** Finishes purchases that were approved on PayPal while the student never came back to the website. */
+    private fun finishOpenPayments() {
+        if (calendarFinishesPayment) {
+            calendarFinishesPayment = false
+            return
+        }
+        viewModelScope.launch {
+            PaymentRepository.recoverPurchases()
+                .onSuccess { finished ->
+                    if (finished.isEmpty()) return@onSuccess
+                    val problem = finished.firstNotNullOfOrNull { it.lesson_error }
+                    _unscheduleMessage.value = when {
+                        problem != null -> "Your PayPal payment is complete and your course is saved, but the time you chose could not be booked: $problem You can choose another time from your booked courses."
+                        finished.all { it.lesson_id != null } -> "Your PayPal payment is complete and your lesson is booked."
+                        else -> "Your PayPal payment is complete and your course is saved."
+                    }
+                    loadProfileData()
+                }
+                .onFailure { e -> platformLog("ProfileVM", "Checking open payments failed: ${e.message}", true) }
         }
     }
 
