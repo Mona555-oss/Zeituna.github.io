@@ -29,9 +29,9 @@ Do the steps in this order. All of them are safe while the website is live.
 | Name | Value |
 |---|---|
 | `RESEND_API_KEY` | the key you just copied |
-| `EMAIL_REPLY_TO` | the inbox where you want to receive replies |
 
-`lessons@zeitun-a.com` can only send. Without `EMAIL_REPLY_TO`, replies are lost.
+The emails are notifications only and ask people not to reply. If you ever want
+replies, add a secret `EMAIL_REPLY_TO` with the inbox that should receive them.
 
 ## 4. Create the function
 **Edge Functions → Deploy a new function → Via Editor**, name it exactly

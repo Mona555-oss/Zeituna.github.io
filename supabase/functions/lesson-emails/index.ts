@@ -8,7 +8,8 @@
 // Secrets (Supabase -> Edge Functions -> Secrets):
 //   RESEND_API_KEY   from resend.com -> API Keys
 //   EMAIL_FROM       optional, default "Zeituna <lessons@zeitun-a.com>"
-//   EMAIL_REPLY_TO   optional, the inbox that receives replies
+//   EMAIL_REPLY_TO   optional, an inbox for replies. Without it, the emails
+//                    ask people not to reply.
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided automatically.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -108,8 +109,9 @@ async function build(mail: Waiting) {
   rows.push(toTeacher ? ["Student", studentName] : ["Teacher", oneLine(teacher?.full_name) || "Zeituna"]);
   if (reason) rows.push(["Reason", reason]);
 
+  const footer = Deno.env.get("EMAIL_REPLY_TO") ? "" : "This is an automatic email. Please do not reply.";
   const hello = me ? `Hello ${me},` : "Hello,";
-  const text = [hello, "", intro, "", ...rows.map(([k, v]) => `${k}: ${v}`), "", closing, SITE, "", "Zeituna"].join("\n");
+  const text = [hello, "", intro, "", ...rows.map(([k, v]) => `${k}: ${v}`), "", closing, SITE, "", "Zeituna", ...(footer ? ["", footer] : [])].join("\n");
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"></head><body style="margin:0;background:#FFFBF0;font-family:Arial,Helvetica,sans-serif;color:#333">
 <div style="max-width:520px;margin:0 auto;padding:24px">
 <div style="background:#fff;border:1px solid #e6e2d3;border-radius:12px;padding:24px">
@@ -121,7 +123,8 @@ ${rows.map(([k, v]) => `<tr><td style="padding:6px 12px 6px 0;color:#777;vertica
 </table>
 <p style="margin:0 0 20px">${escapeHtml(closing)}</p>
 <a href="${SITE}" style="display:inline-block;background:#556B2F;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold">Open Zeituna</a>
-</div></div></body></html>`;
+</div>${footer ? `\n<p style="margin:16px 0 0;text-align:center;font-size:12px;color:#777">${footer}</p>` : ""}
+</div></body></html>`;
 
   const shortDay = new Intl.DateTimeFormat("en-GB", { timeZone: zone, day: "numeric", month: "short" }).format(new Date(lesson.starts_at));
   return { to, subject: `${title}: ${course}, ${shortDay} ${t.time.slice(0, 5)}`, html, text };
