@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextStyle
@@ -20,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alfleyla.zeituna.data.CourseLesson
 import com.alfleyla.zeituna.data.HomeworkTask
+import com.alfleyla.zeituna.data.a1Verbs
 import com.alfleyla.zeituna.data.egyptianA1Lessons
 import com.alfleyla.zeituna.theme.TurquoiseDark
 import com.alfleyla.zeituna.theme.TurquoisePrimary
@@ -34,7 +36,7 @@ import silentspace.shared.generated.resources.Res
 import silentspace.shared.generated.resources.conversation
 
 @Composable
-fun ArabicText(text: String, size: Int, center: Boolean = false, modifier: Modifier = Modifier) {
+fun ArabicText(text: String, size: Int, center: Boolean = false, color: Color = TurquoiseDark, modifier: Modifier = Modifier) {
     Text(
         text = text,
         modifier = modifier,
@@ -45,7 +47,7 @@ fun ArabicText(text: String, size: Int, center: Boolean = false, modifier: Modif
             lineHeight = (size * 1.5).sp,
             textDirection = TextDirection.Rtl,
             textAlign = if (center) TextAlign.Center else TextAlign.Start,
-            color = TurquoiseDark
+            color = color
         )
     )
 }
@@ -112,7 +114,7 @@ fun MaterialsHome(
 
     val parts = listOf(
         MaterialsPart(Icons.Default.PlayArrow, "Learn with media", "Watch short videos, answer the questions and earn discounts.", null, onMedia),
-        MaterialsPart(Icons.Default.Star, "Verb trainer", "Egyptian Arabic verbs with examples and practice.", "Coming soon", onVerbs)
+        MaterialsPart(Icons.Default.Star, "Verb trainer", "Learn everyday verbs in the present and the past, with games.", "${a1Verbs.size} verbs, Egyptian and Fusha", onVerbs)
     )
     CardGrid(parts, if (wide) 2 else 1) { part, modifier ->
         Card(elevation = 2.dp, shape = CardShape, border = CardBorder, modifier = modifier.clickable(onClick = part.onClick)) {
@@ -154,20 +156,6 @@ fun CourseLessonsPage(done: Set<String>, onLesson: (CourseLesson) -> Unit) {
         }
     }
     Text("More lessons are coming soon.", fontSize = 16.sp, color = SoftText, modifier = Modifier.padding(top = 20.dp))
-}
-
-@Composable
-fun VerbTrainerPage() {
-    Text("Verb trainer", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
-    Card(elevation = 2.dp, shape = CardShape, border = CardBorder, modifier = Modifier.fillMaxWidth().padding(top = 18.dp)) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Text("Coming soon", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TurquoisePrimary)
-            Text(
-                "Here you will find the most useful Egyptian Arabic verbs, with their forms, everyday examples and practice games.",
-                fontSize = 16.sp, lineHeight = 23.sp, color = SoftText, modifier = Modifier.padding(top = 6.dp)
-            )
-        }
-    }
 }
 
 enum class LessonGame(val title: String, val text: String) {

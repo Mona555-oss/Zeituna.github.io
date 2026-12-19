@@ -24,6 +24,8 @@ import com.alfleyla.zeituna.ui.CardBorder
 import com.alfleyla.zeituna.ui.CardShape
 import com.alfleyla.zeituna.ui.SoftText
 
+private const val BACK_TO_LESSON = "Back to the lesson"
+
 private val RightFill = Color(0xFFE3ECD2)
 private val WrongFill = Color(0xFFF8E1DC)
 private val WrongText = Color(0xFF8E2F20)
@@ -66,7 +68,7 @@ private fun Feedback(text: String, right: Boolean) {
 }
 
 @Composable
-private fun GameButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+fun GameButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         enabled = enabled,
@@ -90,12 +92,12 @@ private fun Progress(done: Int, total: Int) {
 }
 
 @Composable
-private fun GameFinished(onAgain: () -> Unit, onBack: () -> Unit) {
+private fun GameFinished(backLabel: String, onAgain: () -> Unit, onBack: () -> Unit) {
     Card(elevation = 2.dp, shape = CardShape, border = CardBorder, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             ArabicText("برافو!", 40)
             Text("Well done, you finished the game.", fontSize = 17.sp, color = SoftText, textAlign = TextAlign.Center)
-            GameButton("Back to the lesson", onClick = onBack)
+            GameButton(backLabel, onClick = onBack)
             TextButton(onClick = onAgain, modifier = Modifier.padding(top = 4.dp)) {
                 Text("Play again", fontSize = 16.sp, color = TurquoisePrimary)
             }
@@ -105,7 +107,7 @@ private fun GameFinished(onAgain: () -> Unit, onBack: () -> Unit) {
 
 /** Tap an Arabic phrase, then its meaning. */
 @Composable
-fun MatchGame(pairs: List<Phrase>, onFinished: () -> Unit, onBack: () -> Unit) {
+fun MatchGame(pairs: List<Phrase>, onFinished: () -> Unit, onBack: () -> Unit, backLabel: String = BACK_TO_LESSON) {
     var round by remember { mutableStateOf(0) }
     key(round) {
         val left = remember { pairs.indices.shuffled() }
@@ -131,7 +133,7 @@ fun MatchGame(pairs: List<Phrase>, onFinished: () -> Unit, onBack: () -> Unit) {
         Progress(matched.size, pairs.size)
 
         if (matched.size == pairs.size) {
-            GameFinished(onAgain = { round++ }, onBack = onBack)
+            GameFinished(backLabel, onAgain = { round++ }, onBack = onBack)
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 left.zip(right).forEach { (a, e) ->
@@ -171,18 +173,24 @@ fun MatchGame(pairs: List<Phrase>, onFinished: () -> Unit, onBack: () -> Unit) {
 
 /** Choose what to say. A question answered wrongly comes back at the end. */
 @Composable
-fun SituationGame(questions: List<SituationQuestion>, onFinished: () -> Unit, onBack: () -> Unit) {
+fun SituationGame(
+    questions: List<SituationQuestion>,
+    onFinished: () -> Unit,
+    onBack: () -> Unit,
+    intro: String = "Choose the best thing to say.",
+    backLabel: String = BACK_TO_LESSON
+) {
     var round by remember { mutableStateOf(0) }
     key(round) {
         var queue by remember { mutableStateOf(questions.indices.toList()) }
         var turn by remember { mutableStateOf(0) }
         var chosen by remember { mutableStateOf<Phrase?>(null) }
 
-        Text("Choose the best thing to say.", fontSize = 16.sp, color = SoftText)
+        Text(intro, fontSize = 16.sp, color = SoftText)
         Progress(questions.size - queue.size, questions.size)
 
         if (queue.isEmpty()) {
-            GameFinished(onAgain = { round++ }, onBack = onBack)
+            GameFinished(backLabel, onAgain = { round++ }, onBack = onBack)
         } else {
             val question = questions[queue.first()]
             val answer = question.options.first()
@@ -228,7 +236,7 @@ fun SituationGame(questions: List<SituationQuestion>, onFinished: () -> Unit, on
 /** Put the words of a sentence in order, from right to left. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun WordOrderGame(questions: List<WordOrderQuestion>, onFinished: () -> Unit, onBack: () -> Unit) {
+fun WordOrderGame(questions: List<WordOrderQuestion>, onFinished: () -> Unit, onBack: () -> Unit, backLabel: String = BACK_TO_LESSON) {
     var round by remember { mutableStateOf(0) }
     key(round) {
         var index by remember { mutableStateOf(0) }
@@ -237,7 +245,7 @@ fun WordOrderGame(questions: List<WordOrderQuestion>, onFinished: () -> Unit, on
         Progress(index, questions.size)
 
         if (index >= questions.size) {
-            GameFinished(onAgain = { round++ }, onBack = onBack)
+            GameFinished(backLabel, onAgain = { round++ }, onBack = onBack)
         } else key(index) {
             val question = questions[index]
             val words = question.words

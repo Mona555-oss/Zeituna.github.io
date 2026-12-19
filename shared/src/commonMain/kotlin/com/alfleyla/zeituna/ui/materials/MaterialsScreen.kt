@@ -27,7 +27,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.alfleyla.zeituna.data.ArabicKind
 import com.alfleyla.zeituna.data.CourseLesson
+import com.alfleyla.zeituna.data.Verb
 import com.alfleyla.zeituna.data.models.PromoCode
 import com.alfleyla.zeituna.profile.ProfileViewModel
 import com.alfleyla.zeituna.theme.TurquoisePrimary
@@ -60,6 +62,22 @@ private sealed interface MaterialsPage {
         override val title = "Verb trainer"
         override val parent = Home
     }
+    data class VerbDetails(val verb: Verb) : MaterialsPage {
+        override val title = "Verb trainer"
+        override val parent = Verbs
+    }
+    data class PractiseVerb(val verb: Verb) : MaterialsPage {
+        override val title = "Choose the right form"
+        override val parent = VerbDetails(verb)
+    }
+    data object VerbPairs : MaterialsPage {
+        override val title = "Find the pairs"
+        override val parent = Verbs
+    }
+    data object MixedVerbs : MaterialsPage {
+        override val title = "Choose the right form"
+        override val parent = Verbs
+    }
     data class Lesson(val lesson: CourseLesson) : MaterialsPage {
         override val title = "Lesson ${lesson.number}"
         override val parent = Course
@@ -79,6 +97,7 @@ fun MaterialsScreen(
     val practiceDone by viewModel.practiceDone.collectAsState()
     val done = practiceDone + (profile?.solved_quizzes ?: emptyList())
     var page by remember { mutableStateOf<MaterialsPage>(MaterialsPage.Home) }
+    var arabicKind by remember { mutableStateOf(ArabicKind.Egyptian) }
 
     LaunchedEffect(Unit) {
         viewModel.fetchMaterials()
@@ -114,7 +133,31 @@ fun MaterialsScreen(
                                 onVerbs = { page = MaterialsPage.Verbs }
                             )
                             MaterialsPage.Course -> CourseLessonsPage(done) { page = MaterialsPage.Lesson(it) }
-                            MaterialsPage.Verbs -> VerbTrainerPage()
+                            MaterialsPage.Verbs -> VerbTrainerPage(
+                                width = width,
+                                kind = arabicKind,
+                                done = done,
+                                onKind = { arabicKind = it },
+                                onVerb = { page = MaterialsPage.VerbDetails(it) },
+                                onMatch = { page = MaterialsPage.VerbPairs },
+                                onMixed = { page = MaterialsPage.MixedVerbs }
+                            )
+                            is MaterialsPage.VerbDetails -> VerbPage(
+                                verb = current.verb,
+                                width = width,
+                                kind = arabicKind,
+                                done = done,
+                                onKind = { arabicKind = it },
+                                onPractise = { page = MaterialsPage.PractiseVerb(current.verb) }
+                            )
+                            is MaterialsPage.PractiseVerb -> VerbPractice(
+                                verb = current.verb,
+                                kind = arabicKind,
+                                onFinished = { viewModel.setPracticeDone(current.verb.practiceId(arabicKind), true) },
+                                onBack = { page = current.parent }
+                            )
+                            MaterialsPage.VerbPairs -> VerbMatchGame(arabicKind) { page = MaterialsPage.Verbs }
+                            MaterialsPage.MixedVerbs -> MixedVerbsGame(arabicKind) { page = MaterialsPage.Verbs }
                             MaterialsPage.Media -> {}
                             is MaterialsPage.Lesson -> LessonPage(
                                 lesson = current.lesson,
