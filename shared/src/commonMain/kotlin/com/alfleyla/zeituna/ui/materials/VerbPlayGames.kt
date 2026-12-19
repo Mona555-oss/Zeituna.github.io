@@ -77,6 +77,20 @@ fun VerbPicture(verb: Verb, size: Dp) {
     Image(painterResource(verb.picture), contentDescription = verb.zeitunaDoes, modifier = Modifier.size(size))
 }
 
+/** The English is hidden until the student asks for it: the picture already shows the verb. */
+@Composable
+private fun EnglishHint(text: String, shown: Boolean, onShown: (Boolean) -> Unit) {
+    if (shown) Text(text, fontSize = 20.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
+    SmallButton(if (shown) "Hide English" else "View English") { onShown(!shown) }
+}
+
+@Composable
+private fun SmallButton(text: String, onClick: () -> Unit) {
+    TextButton(onClick = onClick, contentPadding = PaddingValues(vertical = 8.dp)) {
+        Text(text, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TurquoisePrimary)
+    }
+}
+
 private const val ROUNDS = 8
 private const val BALLOONS = 4
 private const val SECONDS_TO_RISE = 13f
@@ -90,6 +104,7 @@ private val BalloonColors = listOf(Color(0xFFF0B2A2), Color(0xFFA9D0CC), Color(0
 fun BalloonGame(kind: ArabicKind, width: Dp, onBack: () -> Unit) {
     var round by remember { mutableStateOf(0) }
     var moving by remember { mutableStateOf(true) }
+    var english by remember { mutableStateOf(false) }
     key(round) {
         var queue by remember { mutableStateOf(a1Verbs.shuffled().take(ROUNDS)) }
         var turn by remember { mutableStateOf(0) }
@@ -109,13 +124,11 @@ fun BalloonGame(kind: ArabicKind, width: Dp, onBack: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 VerbPicture(verb, 140.dp)
                 Column(modifier = Modifier.padding(start = 14.dp)) {
-                    Text(verb.zeitunaDoes, fontSize = 20.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
+                    EnglishHint(verb.zeitunaDoes, english) { english = it }
                     if (found) {
                         ArabicText(verb.table(kind).present[Person.She.ordinal].arabic, 28, color = TurquoisePrimary)
                     } else {
-                        TextButton(onClick = { moving = !moving }, contentPadding = PaddingValues(vertical = 8.dp)) {
-                            Text(if (moving) "Stop the balloons" else "Move the balloons", fontSize = 14.sp, color = TurquoisePrimary)
-                        }
+                        SmallButton(if (moving) "Stop the balloons" else "Move the balloons") { moving = !moving }
                     }
                 }
             }
@@ -132,7 +145,7 @@ fun BalloonGame(kind: ArabicKind, width: Dp, onBack: () -> Unit) {
             val wrong = lastWrong
             if (found) {
                 val form = verb.table(kind).present[Person.She.ordinal]
-                Feedback("Right! “${form.sound}”: ${verb.english(Person.She, past = false)}", true)
+                Feedback("Right! ${form.sound}", true)
                 GameButton("Next") {
                     val missed = popped.size > 1
                     queue = if (missed) queue.drop(1) + verb else queue.drop(1)
@@ -267,6 +280,7 @@ private class GapSentence(val verb: Verb, kind: ArabicKind) {
 @Composable
 fun DragVerbGame(kind: ArabicKind, onBack: () -> Unit) {
     var round by remember { mutableStateOf(0) }
+    var english by remember { mutableStateOf(false) }
     key(round) {
         var queue by remember { mutableStateOf(a1Verbs.shuffled().take(ROUNDS)) }
         var turn by remember { mutableStateOf(0) }
@@ -292,14 +306,9 @@ fun DragVerbGame(kind: ArabicKind, onBack: () -> Unit) {
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 VerbPicture(sentence.verb, 140.dp)
-                Text(
-                    sentence.english,
-                    fontSize = 20.sp,
-                    lineHeight = 27.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TurquoiseDark,
-                    modifier = Modifier.padding(start = 14.dp)
-                )
+                Column(modifier = Modifier.padding(start = 14.dp)) {
+                    EnglishHint(sentence.english, english) { english = it }
+                }
             }
 
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
