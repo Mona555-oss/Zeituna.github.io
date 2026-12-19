@@ -1,34 +1,30 @@
 package com.alfleyla.zeituna.ui.booking
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alfleyla.zeituna.booking.BookingViewModel
 import com.alfleyla.zeituna.data.models.LessonService
+import com.alfleyla.zeituna.data.models.formatMoney
 import com.alfleyla.zeituna.theme.TurquoisePrimary
 import com.alfleyla.zeituna.theme.TurquoiseDark
-import com.alfleyla.zeituna.utils.PlatformVerticalScrollbar
+import com.alfleyla.zeituna.ui.CardGrid
+import com.alfleyla.zeituna.ui.IllustratedPage
+import com.alfleyla.zeituna.ui.SectionTitle
+import com.alfleyla.zeituna.ui.SoftText
 import org.jetbrains.compose.resources.painterResource
 import silentspace.shared.generated.resources.Res
+import silentspace.shared.generated.resources.style
 import silentspace.shared.generated.resources.sub_icon
 
 @Composable
@@ -45,14 +41,12 @@ fun BookingScreen(
     var promoCodeInput by remember { mutableStateOf("") }
     val activePromo by viewModel.activePromo.collectAsState()
     val promoError by viewModel.promoError.collectAsState()
-    val scrollState = rememberScrollState()
 
     LaunchedEffect(Unit) {
         viewModel.fetchServices()
     }
 
     Scaffold(
-        backgroundColor = Color(0xFF3DCFEBE8),
         topBar = {
             TopAppBar(
                 backgroundColor = TurquoisePrimary,
@@ -61,30 +55,28 @@ fun BookingScreen(
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     TextButton(
-                        onClick = onLogout,
+                        onClick = {
+                            viewModel.clearPromo()
+                            onBackToProfile()
+                        },
                         modifier = Modifier.align(Alignment.CenterStart)
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.ArrowBack, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Logout", color = Color.White, fontSize = 12.sp)
+                        Text("My lessons", color = Color.White, fontSize = 12.sp)
                     }
 
                     Image(
                         painter = painterResource(Res.drawable.sub_icon),
                         contentDescription = null,
-                        modifier = Modifier.width(80.dp).height(100.dp).align(Alignment.Center)
+                        modifier = Modifier.height(40.dp).align(Alignment.Center)
                     )
 
                     TextButton(
-                        onClick = {
-                            viewModel.clearPromo()
-                            onBackToProfile()
-                        },
+                        onClick = onLogout,
                         modifier = Modifier.align(Alignment.CenterEnd)
                     ) {
-                        Text("Profile", color = Color.White, fontSize = 12.sp)
-                        Spacer(Modifier.width(4.dp))
-                        Icon(Icons.Default.ArrowBack, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                        Text("Log out", color = Color.White, fontSize = 12.sp)
                     }
                 }
             }
@@ -95,124 +87,54 @@ fun BookingScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xFFFFFBF0))
-                    .verticalScroll(scrollState)
-                    .padding(bottom = 24.dp)
-            ) {
+            IllustratedPage(art = Res.drawable.style, artScale = ContentScale.Crop, artAlpha = 0.12f) { width ->
+                val columns = if (width >= 600.dp) 2 else 1
+                val promo = activePromo?.takeIf { it.code == promoCodeInput.trim().uppercase() }
+
                 Text(
-                    text = "Choose your Course",
-                    fontSize = 20.sp,
+                    text = "Choose your course",
+                    fontSize = 28.sp,
+                    lineHeight = 34.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TurquoisePrimary,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 24.dp, bottom = 16.dp),
-                    textAlign = TextAlign.Center
+                    color = TurquoiseDark
+                )
+                Text(
+                    text = "Select a course to see the details and choose your first lesson.",
+                    fontSize = 15.sp,
+                    lineHeight = 21.sp,
+                    color = SoftText,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 20.dp)
                 )
 
-                // Promo Center Header
-                Card(
-                    elevation = 0.dp,
-                    backgroundColor = TurquoisePrimary.copy(alpha = 0.05f),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    border = BorderStroke(1.dp, TurquoisePrimary.copy(alpha = 0.2f))
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Don't have a discount yet?", fontWeight = FontWeight.Bold, color = TurquoiseDark)
-                        Text("Watch a short video and answer 3 questions to earn one!", fontSize = 12.sp, textAlign = TextAlign.Center)
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Button(
-                            onClick = onNavigateToMaterials,
-                            colors = ButtonDefaults.buttonColors(backgroundColor = TurquoisePrimary),
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Icon(Icons.Default.Star, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("Earn a Discount", color = Color.White)
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
                 if (services.isEmpty() && !isLoading) {
-                    Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                        Text("No packages available.", color = Color.Gray)
+                    Text("There are no courses available at the moment.", color = SoftText)
+                }
+                CardGrid(services, columns) { service, modifier ->
+                    ServiceCard(service, promo?.discount ?: 0.0, modifier) {
+                        onServiceClick(service, promo?.discount ?: 0.0, promo?.code)
                     }
                 }
 
-                services.forEach { service ->
-                    val isMatched = activePromo != null && (activePromo!!.code == promoCodeInput.trim().uppercase())
-                    val discount = if (isMatched) activePromo!!.discount else 0.0
-                    
-                    ServiceItem(
-                        service = service,
-                        appliedDiscount = discount,
-                        onClick = { onServiceClick(service, discount, if (isMatched) activePromo!!.code else null) }
-                    )
-                }
-                
-                // Promo Code Input Box
-                Card(
-                    elevation = 2.dp,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth().padding(16.dp)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedTextField(
-                                value = promoCodeInput,
-                                onValueChange = { 
-                                    promoCodeInput = it.uppercase()
-                                    if (promoError != null) viewModel.clearPromo() 
-                                },
-                                label = { Text("Enter Promo Code") },
-                                modifier = Modifier.weight(1f),
-                                singleLine = true,
-                                isError = promoError != null,
-                                colors = TextFieldDefaults.outlinedTextFieldColors(focusedBorderColor = TurquoisePrimary)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Button(
-                                onClick = { viewModel.validateCode(promoCodeInput) },
-                                enabled = promoCodeInput.isNotBlank() && !isLoading,
-                                colors = ButtonDefaults.buttonColors(backgroundColor = TurquoiseDark),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text("Apply", color = Color.White)
-                            }
-                        }
-                        
-                        if (promoError != null) {
-                            Text(
-                                text = promoError!!,
-                                color = Color.Red,
-                                fontSize = 12.sp,
-                                modifier = Modifier.padding(top = 8.dp, start = 4.dp)
-                            )
-                        } else if (activePromo != null) {
-                            Text(
-                                text = "🎉 Promo Applied: $${activePromo!!.discount} off!",
-                                color = Color(0xFF4CAF50),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(top = 8.dp, start = 4.dp)
-                            )
-                        }
+                SectionTitle("Discounts")
+                CardGrid(listOf("code", "earn"), columns) { kind, modifier ->
+                    if (kind == "code") {
+                        PromoCodeCard(
+                            code = promoCodeInput,
+                            onCodeChange = {
+                                promoCodeInput = it.uppercase()
+                                if (promoError != null) viewModel.clearPromo()
+                            },
+                            error = promoError,
+                            success = promo?.let { "Code applied: $${formatMoney(it.discount)} off" },
+                            enabled = promoCodeInput.isNotBlank() && !isLoading,
+                            onApply = { viewModel.validateCode(promoCodeInput) },
+                            modifier = modifier
+                        )
+                    } else {
+                        EarnDiscountCard(modifier, onNavigateToMaterials)
                     }
                 }
-
-                Spacer(modifier = Modifier.height(64.dp))
             }
-
-            PlatformVerticalScrollbar(
-                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
-                scrollState = scrollState
-            )
 
             if (isLoading) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
@@ -223,50 +145,3 @@ fun BookingScreen(
 
 @Composable
 expect fun VideoPlayer(url: String, modifier: Modifier)
-
-@Composable
-fun ServiceItem(
-    service: LessonService,
-    appliedDiscount: Double,
-    onClick: () -> Unit
-) {
-    val finalPrice = (service.price - appliedDiscount).coerceAtLeast(0.0)
-
-    Card(
-        elevation = 4.dp,
-        shape = RoundedCornerShape(12.dp),
-        backgroundColor = Color(0xFFFFFBF0),
-        border = BorderStroke(1.dp, TurquoisePrimary),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .clickable { onClick() }
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = service.displayLabel, fontSize = 14.sp, color = TurquoiseDark)
-                Text(text = service.course_name, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-            }
-
-            Column(horizontalAlignment = Alignment.End) {
-                if (appliedDiscount > 0) {
-                    Text(
-                        text = "$${service.price}",
-                        fontSize = 14.sp,
-                        color = Color.Gray,
-                        style = androidx.compose.ui.text.TextStyle(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough)
-                    )
-                }
-                Text(
-                    text = "$$finalPrice",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (appliedDiscount > 0) Color(0xFF4CAF50) else TurquoisePrimary
-                )
-            }
-        }
-    }
-}

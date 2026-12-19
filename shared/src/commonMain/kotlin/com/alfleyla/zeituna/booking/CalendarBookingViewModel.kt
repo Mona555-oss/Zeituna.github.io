@@ -34,8 +34,15 @@ class CalendarBookingViewModel : ViewModel() {
     private val _serviceDetails = MutableStateFlow<LessonService?>(null)
     val serviceDetails: StateFlow<LessonService?> = _serviceDetails
 
-    private val _hasPreviousPurchases = MutableStateFlow(false)
-    val hasPreviousPurchases: StateFlow<Boolean> = _hasPreviousPurchases
+    /** Null until it is known whether this student has bought a course before. */
+    private val _hasPreviousPurchases = MutableStateFlow<Boolean?>(null)
+    val hasPreviousPurchases: StateFlow<Boolean?> = _hasPreviousPurchases
+
+    /** Read each time the checkout opens: another student may have logged in since. */
+    fun refreshPurchaseHistory() {
+        _hasPreviousPurchases.value = null
+        fetchCurrentUserProfile()
+    }
 
     private val _creditBalance = MutableStateFlow(0.0)
     val creditBalance: StateFlow<Double> = _creditBalance
@@ -83,6 +90,7 @@ class CalendarBookingViewModel : ViewModel() {
                 }
             } catch (e: Exception) {
                 platformLog("CalendarVM", "Error fetching profile: ${e.message}", true)
+                _hasPreviousPurchases.value = false   // not sure: show the terms
             }
         }
     }

@@ -78,13 +78,13 @@ fun UnscheduleReasonDialog(
 }
 
 private fun whatComesBack(terms: CancelTerms?, isTeacher: Boolean): String = when {
-    isTeacher -> "The lesson goes back to the student's course, so they can choose another time."
+    isTeacher -> "The lesson will be returned to the student's course and can be scheduled again."
     terms == null || terms.result == "full" ->
-        "You get the whole lesson back in your course and can choose another time."
+        "The lesson will be returned to your course and can be scheduled again."
     terms.result == "half" && terms.credits > 0 ->
-        "This lesson starts soon, so you don't get the lesson back. You get half its price: ${formatMoney(terms.credits)} credits, worth $${formatMoney(terms.credits)} towards your next purchase."
+        "This lesson begins in less than 24 hours. If you cancel it, you will receive half of its price as credits: ${formatMoney(terms.credits)} credits, worth $${formatMoney(terms.credits)} towards your next purchase."
     terms.result == "half" ->
-        "This lesson starts soon, so you don't get the lesson back. It cost nothing, so there are no credits to return."
+        "This lesson begins in less than 24 hours and cannot be returned to your course. As it was free of charge, no credits will be issued."
     else ->
-        "This lesson starts in less than 5 hours, so you don't get anything back. Cancelling still lets your teacher know you are not coming."
+        "This lesson begins in less than 5 hours. If you cancel it, it will be considered completed and no credits will be issued. Your teacher will be informed that you are unable to attend."
 }

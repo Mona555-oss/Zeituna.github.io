@@ -1,16 +1,10 @@
 package com.alfleyla.zeituna.ui.dashboard
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.rememberScrollbarAdapter
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
@@ -19,17 +13,18 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.alfleyla.zeituna.data.models.formatMoney
 import com.alfleyla.zeituna.profile.ProfileViewModel
 import com.alfleyla.zeituna.theme.TurquoisePrimary
-import com.alfleyla.zeituna.theme.TurquoiseDark
+import com.alfleyla.zeituna.ui.CardGrid
+import com.alfleyla.zeituna.ui.IllustratedPage
+import com.alfleyla.zeituna.ui.SectionTitle
 import org.jetbrains.compose.resources.painterResource
 import silentspace.shared.generated.resources.Res
+import silentspace.shared.generated.resources.bg
 import silentspace.shared.generated.resources.sub_icon
-import silentspace.shared.generated.resources.sub_sub_icon
 
 @Composable
 fun StudentDashboardScreen(
@@ -55,7 +50,6 @@ fun StudentDashboardScreen(
     val unscheduleMessage by viewModel.unscheduleMessage.collectAsState()
 
     var showMenu by remember { mutableStateOf(false) }
-    val scrollState = rememberScrollState()
 
     LaunchedEffect(Unit) {
         viewModel.loadProfileData()
@@ -127,128 +121,46 @@ fun StudentDashboardScreen(
         }
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp)
-                    .verticalScroll(scrollState)
-            ) {
-                // Branded User Info Card
-                Card(
-                    elevation = 2.dp,
-                    shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+            IllustratedPage(art = Res.drawable.bg, artScale = ContentScale.Fit, artAlpha = 0.16f) { width ->
+                val columns = if (width >= 600.dp) 2 else 1
+
+                WelcomeCard(
+                    name = profile?.full_name,
+                    email = profile?.email,
+                    credits = credits?.sumOf { it.amount },
+                    width = width,
+                    onCreditsClick = onNavigateToAccount,
+                    onBookClick = onBuyClick
+                )
+
+                SectionTitle("Upcoming lessons")
+                if (upcomingLessons.isEmpty()) {
+                    EmptyCard("You have no lessons scheduled.")
+                } else {
+                    CardGrid(upcomingLessons, columns) { lesson, modifier ->
+                        UpcomingLessonCard(lesson, modifier) { viewModel.requestUnschedule(lesson) }
+                    }
+                }
+
+                SectionTitle("My courses")
+                if (activePackages.isEmpty()) {
+                    EmptyCard("You have no lessons left to schedule.")
+                } else {
+                    CardGrid(activePackages, columns) { pkg, modifier ->
+                        CourseCard(pkg, modifier) { onPackageClick(pkg) }
+                    }
+                }
+
+                SectionTitle("Past lessons")
+                LessonHistory(completedLessons, unscheduledLessons)
+
+                TextButton(
+                    onClick = onLogout,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 24.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(20.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Image(
-                            painter = painterResource(Res.drawable.sub_sub_icon),
-                            contentDescription = null,
-                            modifier = Modifier.size(80.dp).padding(end = 16.dp)
-                        )
-                        Column {
-                            Text(
-                                text = profile?.full_name ?: "User Name",
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TurquoiseDark
-                            )
-                            Text(
-                                text = profile?.email ?: "user@example.com",
-                                fontSize = 14.sp,
-                                color = Color.Black
-                            )
-                            credits?.let { entries ->
-                                Text(
-                                    text = "Credits: ${formatMoney(entries.sumOf { it.amount })}",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TurquoisePrimary,
-                                    modifier = Modifier.padding(top = 4.dp).clickable(onClick = onNavigateToAccount)
-                                )
-                            }
-                        }
-                    }
+                    Text("Log out", color = TurquoisePrimary, fontSize = 15.sp)
                 }
-
-                // Buy Button
-                Button(
-                    onClick = onBuyClick,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
-                    colors = ButtonDefaults.buttonColors(backgroundColor = TurquoisePrimary),
-                    shape = MaterialTheme.shapes.medium,
-                    contentPadding = PaddingValues(12.dp)
-                ) {
-                    Text("Book a Lesson / Course", color = Color.White, fontSize = 16.sp)
-                }
-
-                // Collapsible Sections
-                CollapsibleSection(title = "Booked Courses") {
-                    if (activePackages.isEmpty()) {
-                        Text("No active Courses", modifier = Modifier.padding(vertical = 8.dp))
-                    } else {
-                        activePackages.forEach { pkg ->
-                            PackageItem(pkg, onClick = { onPackageClick(pkg) })
-                        }
-                    }
-                }
-
-                CollapsibleSection(title = "Upcoming Lessons", initiallyExpanded = true) {
-                    if (upcomingLessons.isEmpty()) {
-                        Text("No upcoming lessons", modifier = Modifier.padding(vertical = 8.dp))
-                    } else {
-                        upcomingLessons.forEach { lesson ->
-                            LessonItem(
-                                event = lesson,
-                                showUnschedule = true,
-                                onUnscheduleClick = { viewModel.requestUnschedule(lesson) }
-                            )
-                        }
-                    }
-                }
-
-                CollapsibleSection(title = "Completed Lessons") {
-                    if (completedLessons.isEmpty()) {
-                        Text("No completed lessons", modifier = Modifier.padding(vertical = 8.dp))
-                    } else {
-                        completedLessons.forEach { lesson ->
-                            LessonItem(event = lesson)
-                        }
-                    }
-                }
-
-                CollapsibleSection(title = "Unscheduled Lessons") {
-                    if (unscheduledLessons.isEmpty()) {
-                        Text("No unscheduled lessons", modifier = Modifier.padding(vertical = 8.dp))
-                    } else {
-                        unscheduledLessons.forEach { lesson ->
-                            LessonItem(event = lesson)
-                        }
-                    }
-                }
-
-                // Logout Button (at bottom)
-                Button(
-                    onClick = {
-                                                onLogout()
-                    },
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                    colors = ButtonDefaults.buttonColors(backgroundColor = TurquoisePrimary),
-                    shape = MaterialTheme.shapes.medium,
-                    contentPadding = PaddingValues(12.dp)
-                ) {
-                    Text("Logout", color = Color.White, fontSize = 16.sp)
-                }
-
-                Spacer(modifier = Modifier.height(64.dp))
             }
-
-            VerticalScrollbar(
-                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
-                adapter = rememberScrollbarAdapter(scrollState)
-            )
 
             if (isLoading) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))

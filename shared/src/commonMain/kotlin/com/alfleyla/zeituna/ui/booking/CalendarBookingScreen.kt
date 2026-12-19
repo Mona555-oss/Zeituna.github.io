@@ -72,8 +72,9 @@ fun CalendarBookingScreen(
     var agreedToTerms by remember { mutableStateOf(false) }
     var showMarginDialog by remember { mutableStateOf(false) }
 
-    // Asked with every purchase, because the cancellation rules can change.
-    val showTermsSection = !isPrepaid
+    // Students agree to the terms with their first purchase; later ones only show a reminder.
+    val hasBoughtBefore by viewModel.hasPreviousPurchases.collectAsState()
+    val showTermsSection = !isPrepaid && hasBoughtBefore == false
 
     val creditBalance by viewModel.creditBalance.collectAsState()
     var useCredits by remember { mutableStateOf(true) }
@@ -81,7 +82,12 @@ fun CalendarBookingScreen(
     val creditsToUse = if (!isPrepaid && useCredits) minOf(creditBalance, price).coerceAtLeast(0.0) else 0.0
     val leftToPay = price - creditsToUse
     val nothingToPay = formatMoney(leftToPay) == "0.00"
-    LaunchedEffect(Unit) { if (!isPrepaid) viewModel.refreshCredits() }
+    LaunchedEffect(Unit) {
+        if (!isPrepaid) {
+            viewModel.refreshCredits()
+            viewModel.refreshPurchaseHistory()
+        }
+    }
 
     val scrollState = rememberScrollState()
 
@@ -241,7 +247,7 @@ fun CalendarBookingScreen(
 
                     if (startsWithin24Hours(selectedDate, selectedTime, slots)) {
                         Text(
-                            text = "This lesson starts in less than 24 hours. If you cancel it, you won't get the whole lesson back.",
+                            text = "Please note: this lesson begins in less than 24 hours. If it is cancelled, it can no longer be returned to your course in full.",
                             fontSize = 14.sp,
                             color = TurquoiseDark,
                             modifier = Modifier.padding(top = 16.dp)
@@ -259,6 +265,14 @@ fun CalendarBookingScreen(
                             agreed = agreedToTerms,
                             onAgreedChange = { agreedToTerms = it }
                         )
+                    } else if (!isPrepaid && hasBoughtBefore == true) {
+                        Text(
+                            text = "By completing this purchase, you accept our terms of service.",
+                            fontSize = 13.sp,
+                            color = TurquoiseDark,
+                            modifier = Modifier.padding(top = 24.dp)
+                        )
+                        TermsLink()
                     }
 
                     Spacer(modifier = Modifier.height(32.dp))
@@ -305,7 +319,8 @@ fun CalendarBookingScreen(
                             }
                         },
                         modifier = Modifier.fillMaxWidth().height(50.dp),
-                        enabled = selectedTime != null && (!showTermsSection || agreedToTerms) && !isLoading,
+                        enabled = selectedTime != null && (isPrepaid || hasBoughtBefore != null) &&
+                            (!showTermsSection || agreedToTerms) && !isLoading,
                         colors = ButtonDefaults.buttonColors(backgroundColor = TurquoisePrimary),
                         shape = RoundedCornerShape(8.dp)
                     ) {
@@ -611,6 +626,27 @@ private fun PriceLine(label: String, value: String, bold: Boolean = false) {
 }
 
 @Composable
+private fun TermsRow(condition: String, result: String) {
+    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+        Text(condition, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+        Text(result, fontSize = 14.sp, lineHeight = 19.sp, color = Color.Black)
+    }
+}
+
+@Composable
+private fun TermsLink() {
+    Text(
+        text = "Read the full terms of service",
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Bold,
+        color = TurquoisePrimary,
+        modifier = Modifier.padding(top = 6.dp).clickable {
+            platformOpenUrl("https://zeitun-a.com/terms_of_service.html")
+        }
+    )
+}
+
+@Composable
 fun TermsSection(agreed: Boolean, onAgreedChange: (Boolean) -> Unit) {
     Column(
         modifier = Modifier
@@ -619,20 +655,23 @@ fun TermsSection(agreed: Boolean, onAgreedChange: (Boolean) -> Unit) {
             .padding(12.dp)
     ) {
         Text(
-            text = "Purchases are not refunded in money. If I cancel a lesson more than 24 hours before it starts, I get the whole lesson back. Between 24 and 5 hours before, I get half its price in credits. Less than 5 hours before, or if I do not come, I get nothing back. If the teacher cancels, I always get the lesson back.",
-            fontSize = 12.sp,
-            color = Color.Black,
-            lineHeight = 16.sp
+            text = "Purchase terms",
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = TurquoiseDark
         )
         Text(
-            text = "Read the full terms of service",
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            color = TurquoisePrimary,
-            modifier = Modifier.padding(top = 6.dp).clickable {
-                platformOpenUrl("https://zeitun-a.com/terms_of_service.html")
-            }
+            text = "Payments are non-refundable. Lessons may be cancelled under the following conditions:",
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            color = Color.Black,
+            modifier = Modifier.padding(vertical = 6.dp)
         )
+        TermsRow("More than 24 hours in advance", "The lesson is returned to your course.")
+        TermsRow("Between 24 and 5 hours in advance", "Half of the lesson price is issued as credits.")
+        TermsRow("Less than 5 hours in advance, or absence", "The lesson is considered completed.")
+        TermsRow("Cancellation by the teacher", "The lesson is always returned to your course.")
+        TermsLink()
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(top = 8.dp)
@@ -643,7 +682,7 @@ fun TermsSection(agreed: Boolean, onAgreedChange: (Boolean) -> Unit) {
                 colors = CheckboxDefaults.colors(checkedColor = TurquoisePrimary)
             )
             Text(
-                text = "I have read and agree to the purchase terms.",
+                text = "I have read and accept the purchase terms and the terms of service.",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.Black
