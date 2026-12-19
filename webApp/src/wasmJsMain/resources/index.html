@@ -133,6 +133,32 @@
             transform: translateY(-2px);
         }
 
+        .login-button:disabled {
+            opacity: 0.75;
+            cursor: default;
+            transform: none;
+        }
+
+        .status {
+            margin-top: 16px;
+            color: var(--text);
+            font-size: 15px;
+            line-height: 1.5;
+        }
+
+        .copy-button {
+            margin-top: 12px;
+            padding: 12px 20px;
+            background: transparent;
+            color: var(--olive);
+            border: 1px solid var(--olive);
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        [hidden] { display: none !important; }
+
         .footer {
             margin-top: 40px;
             font-size: 12px;
@@ -165,28 +191,113 @@
                 <img src="feature-graphic.png" alt="Two people speaking" onerror="this.style.display='none'">
             </div>
 
-            <button onclick="startApp()" class="login-button">LOG IN →</button>
+            <button id="login-button" onclick="startApp()" class="login-button">LOG IN →</button>
+            <p id="status" class="status" role="status" hidden></p>
+            <button id="copy-button" onclick="copyLink()" class="copy-button" hidden>Copy link</button>
             <p class="footer">Learn at your own pace. Speak with confidence.</p>
         </main>
     </div>
 
     <script>
-        function startApp() {
-            const landing = document.getElementById('landing-content');
-            landing.style.opacity = '0';
-            setTimeout(() => {
-                landing.style.display = 'none';
-                document.body.style.overflow = 'hidden';
-            }, 400);
+        // The welcome page stays visible until the app underneath is really
+        // there, so nobody is left looking at an empty page.
+        const landing = document.getElementById('landing-content');
+        const loginButton = document.getElementById('login-button');
+        const statusText = document.getElementById('status');
+        const copyButton = document.getElementById('copy-button');
+        let wanted = false;   // the visitor asked to open the app
+        let failed = false;   // the app could not be loaded
+        let opened = false;
+        let wantedAt = 0;
+
+        // The app needs two newer browser features (WasmGC and exceptions).
+        // Some older phones and browsers inside mail apps do not have them.
+        function browserSupported() {
+            try {
+                return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,95,1,120,0]))
+                    && WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,4,1,96,0,0,3,2,1,0,10,8,1,6,0,6,64,25,11,11]));
+            } catch (e) {
+                return false;
+            }
+        }
+        const supported = browserSupported();
+
+        function appReady() {
+            const box = document.getElementById('compose-receiver');
+            return !!(box.querySelector('canvas') || (box.shadowRoot && box.shadowRoot.querySelector('canvas')));
         }
 
-        // Auto-start app if returning from PayPal so registration completes
+        function show(buttonText, busy, message, offerCopy) {
+            loginButton.textContent = buttonText;
+            loginButton.disabled = busy;
+            statusText.textContent = message;
+            statusText.hidden = !message;
+            if (offerCopy && copyButton.hidden) {
+                copyButton.hidden = false;
+                copyButton.scrollIntoView({ block: 'end' });
+            }
+            copyButton.hidden = !offerCopy;
+        }
+
+        function update() {
+            if (!wanted || opened) return;
+            if (appReady()) {
+                opened = true;
+                landing.style.opacity = '0';
+                setTimeout(() => {
+                    landing.style.display = 'none';
+                    document.body.style.overflow = 'hidden';
+                }, 400);
+            } else if (!supported) {
+                show('LOG IN →', false, 'This browser cannot open Zeituna. Please copy the link and open it in an up-to-date Chrome or Safari. On an iPhone you need iOS 18.2 or newer.', true);
+            } else if (failed) {
+                show('TRY AGAIN', false, 'Zeituna could not be loaded. Check your internet connection and try again, or open the link in Chrome or Safari.', true);
+            } else {
+                const slow = Date.now() - wantedAt > 20000;
+                show('OPENING…', true, slow
+                    ? 'This is taking longer than usual. Please keep this page open, or open the link in Chrome or Safari.'
+                    : 'The first time can take a little while.', slow);
+                setTimeout(update, 200);
+            }
+        }
+
+        function startApp() {
+            if (failed && wanted && supported) {
+                window.location.reload();
+                return;
+            }
+            wanted = true;
+            wantedAt = Date.now();
+            update();
+        }
+
+        function appFailed() {
+            if (!appReady()) {
+                failed = true;
+                update();
+            }
+        }
+        window.addEventListener('error', appFailed);
+        window.addEventListener('unhandledrejection', appFailed);
+
+        function copyLink() {
+            const link = 'https://zeitun-a.com';
+            const done = () => { copyButton.textContent = 'Link copied'; };
+            const byHand = () => { copyButton.textContent = link; };
+            try {
+                navigator.clipboard.writeText(link).then(done, byHand);
+            } catch (e) {
+                byHand();
+            }
+        }
+
+        // Open the app right away when returning from PayPal
         if (window.location.search.includes('payment=success')) {
-            document.getElementById('landing-content').style.display = 'none';
+            startApp();
         }
     </script>
 
     <!-- Load the application logic once -->
-    <script src="webApp.js"></script>
+    <script src="webApp.js" onerror="appFailed()"></script>
 </body>
 </html>
