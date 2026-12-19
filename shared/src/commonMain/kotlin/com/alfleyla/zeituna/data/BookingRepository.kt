@@ -1,6 +1,8 @@
 package com.alfleyla.zeituna.data
 
 import com.alfleyla.zeituna.data.models.AvailabilityWindow
+import com.alfleyla.zeituna.data.models.CancelTerms
+import com.alfleyla.zeituna.data.models.CreditEntry
 import com.alfleyla.zeituna.data.models.TimeOff
 import com.alfleyla.zeituna.data.models.TimeSlot
 import io.github.jan.supabase.exceptions.RestException
@@ -41,15 +43,31 @@ object BookingRepository {
         Result.failure(Exception(friendlyMessage(e)))
     }
 
-    suspend fun cancelLesson(lessonId: String, reason: String?): Result<Unit> = try {
-        db.rpc("cancel_lesson", buildJsonObject {
+    /** What the student gets back if they cancel this lesson now. */
+    suspend fun getCancellationTerms(lessonId: String): Result<CancelTerms> = try {
+        Result.success(db.rpc("cancellation_terms", buildJsonObject {
             put("p_lesson_id", lessonId)
-            put("p_reason", reason)
-        })
-        Result.success(Unit)
+        }).decodeAs<CancelTerms>())
     } catch (e: Exception) {
         Result.failure(Exception(friendlyMessage(e)))
     }
+
+    /** [expected] is the result the person was shown; the server refuses if it has changed since. */
+    suspend fun cancelLesson(lessonId: String, reason: String?, expected: String): Result<CancelTerms> = try {
+        Result.success(db.rpc("cancel_lesson", buildJsonObject {
+            put("p_lesson_id", lessonId)
+            put("p_reason", reason)
+            put("p_expected", expected)
+        }).decodeAs<CancelTerms>())
+    } catch (e: Exception) {
+        Result.failure(Exception(friendlyMessage(e)))
+    }
+
+    /** The logged-in student's credit changes, newest first. */
+    suspend fun getCredits(userId: String): List<CreditEntry> =
+        db["credit_entries"].select {
+            filter { eq("user_id", userId) }
+        }.decodeList<CreditEntry>().sortedByDescending { it.created_at }
 
     // ----- Teacher availability -----
 

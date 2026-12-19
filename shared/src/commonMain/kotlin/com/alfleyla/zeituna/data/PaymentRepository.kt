@@ -52,18 +52,20 @@ object PaymentRepository {
     sealed class Checkout {
         /** Send the student to this PayPal page. */
         data class GoToPayPal(val url: String) : Checkout()
-        /** Nothing to pay (fully discounted): the package already exists. */
+        /** Nothing left to pay (discount or credits): the package already exists. */
         data class Paid(val purchase: Purchase) : Checkout()
     }
 
     /** [date] and [time] (teacher's time zone) are saved with the payment, so the server can book them itself. */
     suspend fun startCheckout(
-        serviceId: String, promoCode: String?, date: String, time: String, returnBase: String
+        serviceId: String, promoCode: String?, date: String, time: String, returnBase: String,
+        useCredits: Boolean
     ): Result<Checkout> = runCatching {
         val reply = call(buildJsonObject {
             put("action", "create")
             put("service_id", serviceId)
             put("promo_code", promoCode?.takeIf { it.isNotBlank() })
+            put("use_credits", useCredits)
             put("lesson_date", date)
             put("lesson_time", time)
             put("return_base", returnBase)

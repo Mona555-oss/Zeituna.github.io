@@ -45,7 +45,7 @@ fun TeacherDashboardScreen(
     val isLoading by viewModel.isLoading.collectAsState()
     
     val showReasonInput by viewModel.showReasonInput.collectAsState()
-    val showUnscheduleWarning by viewModel.showUnscheduleWarning.collectAsState()
+    val cancelTerms by viewModel.cancelTerms.collectAsState()
     val unscheduleMessage by viewModel.unscheduleMessage.collectAsState()
 
     var showCreateQuiz by remember { mutableStateOf(false) }
@@ -242,6 +242,8 @@ fun TeacherDashboardScreen(
             
             showReasonInput?.let { lesson ->
                 UnscheduleReasonDialog(
+                    terms = cancelTerms,
+                    isTeacher = true,
                     onDismiss = { viewModel.clearReasonInput() },
                     onConfirm = { reason ->
                         viewModel.performUnschedule(lesson, reason)
@@ -250,18 +252,11 @@ fun TeacherDashboardScreen(
                 )
             }
             
-            if (showUnscheduleWarning) {
-                UnscheduleWarningDialog(
-                    message = "Lessons canceled with less than 20 hours notice cannot be rescheduled and will be marked as completed.",
-                    onConfirm = { viewModel.clearUnscheduleWarning() }
-                )
-            }
-            
             unscheduleMessage?.let { msg ->
                 AlertDialog(
                     onDismissRequest = { viewModel.clearUnscheduleMessage() },
                     title = { Text("Information") },
-                    text = { Text(msg) },
+                    text = { Text(msg.removePrefix("Failed: ")) },
                     confirmButton = {
                         Button(onClick = { viewModel.clearUnscheduleMessage() }) {
                             Text("OK")

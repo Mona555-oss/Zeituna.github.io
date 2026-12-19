@@ -50,8 +50,13 @@ class ProfileViewModel : ViewModel() {
     private val _deleteStatus = MutableStateFlow<Result<Unit>?>(null)
     val deleteStatus: StateFlow<Result<Unit>?> = _deleteStatus
 
-    private val _showUnscheduleWarning = MutableStateFlow(false)
-    val showUnscheduleWarning: StateFlow<Boolean> = _showUnscheduleWarning
+    /** The student's credit changes, or null when they could not be loaded. */
+    private val _credits = MutableStateFlow<List<CreditEntry>?>(null)
+    val credits: StateFlow<List<CreditEntry>?> = _credits
+
+    /** What the student gets back for the lesson in [showReasonInput]. */
+    private val _cancelTerms = MutableStateFlow<CancelTerms?>(null)
+    val cancelTerms: StateFlow<CancelTerms?> = _cancelTerms
 
     private val _showReasonInput = MutableStateFlow<LessonEvent?>(null)
     val showReasonInput: StateFlow<LessonEvent?> = _showReasonInput
@@ -128,6 +133,7 @@ class ProfileViewModel : ViewModel() {
         _completedLessons.value = emptyList()
         _unscheduledLessons.value = emptyList()
         _materials.value = emptyMap()
+        _credits.value = null
     }
 
     private fun getTeacherTimeZone(event: LessonEvent? = null): TimeZone {
@@ -163,6 +169,7 @@ class ProfileViewModel : ViewModel() {
                 if (dbProfile != null) rememberStudentTimeZone(dbProfile)
                 
                 val isTeacher = finalProfile.role == "teacher"
+                if (!isTeacher) loadCredits(finalProfile.id)
                 val sourceTZ = getTeacherTimeZone()
                 val sourceTZStr = DateTimeUtils.getDisplayId(sourceTZ)
                 
@@ -183,6 +190,8 @@ class ProfileViewModel : ViewModel() {
                         parent_package_id = booking.parent_package_id,
                         client_name = booking.student_name,
                         unschedule_reason = booking.unschedule_reason,
+                        cancel_result = booking.cancel_result,
+                        cancel_credits = booking.cancel_credits,
                         teacher_timezone = booking.teacher_time_zone ?: if (isTeacher) sourceTZStr else "Europe/Madrid"
                     ))
                 }
@@ -210,6 +219,17 @@ class ProfileViewModel : ViewModel() {
                 platformLog("ProfileVM", "Data load error: ${t.message}", isError = true)
             } finally {
                 _isLoading.value = false
+            }
+        }
+    }
+
+    private fun loadCredits(userId: String) {
+        viewModelScope.launch {
+            _credits.value = try {
+                BookingRepository.getCredits(userId)
+            } catch (e: Exception) {
+                platformLog("ProfileVM", "Credits not loaded: ${e.message}", true)
+                null
             }
         }
     }
@@ -348,30 +368,33 @@ class ProfileViewModel : ViewModel() {
         } catch (e: Throwable) { false }
     }
 
+    /** Asks the server what cancelling gives back, then opens the dialog that shows it. */
     fun requestUnschedule(lesson: LessonEvent) {
-        if (_profile.value?.role == "teacher" || !isWithin20Hours(lesson)) _showReasonInput.value = lesson
-        else _showUnscheduleWarning.value = true
-    }
-
-    private fun isWithin20Hours(lesson: LessonEvent): Boolean {
-        return try {
-            val lessonStart = LocalDateTime(LocalDate.parse(lesson.date), DateTimeUtils.parseLocalTimeSafe(lesson.start)!!).toInstant(getTeacherTimeZone(lesson))
-            (lessonStart - Clock.System.now()).inWholeHours <= 20
-        } catch (e: Throwable) { false }
+        val lessonId = lesson.supabase_id ?: return
+        viewModelScope.launch {
+            _isLoading.value = true
+            BookingRepository.getCancellationTerms(lessonId)
+                .onSuccess { terms ->
+                    _cancelTerms.value = terms
+                    _showReasonInput.value = lesson
+                }
+                .onFailure { e -> _unscheduleMessage.value = "Failed: ${e.message}" }
+            _isLoading.value = false
+        }
     }
 
     fun performUnschedule(lesson: LessonEvent, reason: String? = null) {
+        val lessonId = lesson.supabase_id ?: return
+        val terms = _cancelTerms.value ?: return
         viewModelScope.launch {
             _isLoading.value = true
-            val lessonId = lesson.supabase_id
-            if (lessonId == null) {
-                _unscheduleMessage.value = "Failed: this lesson has no record to update."
-                _isLoading.value = false
-                return@launch
-            }
-            BookingRepository.cancelLesson(lessonId, reason)
-                .onSuccess {
-                    _unscheduleMessage.value = "Unscheduled successfully"
+            BookingRepository.cancelLesson(lessonId, reason, terms.result)
+                .onSuccess { done ->
+                    _unscheduleMessage.value = when {
+                        done.result == "full" -> "The lesson is cancelled and back in the course."
+                        done.credits > 0 -> "The lesson is cancelled. You received ${formatMoney(done.credits)} credits for your next purchase."
+                        else -> "The lesson is cancelled."
+                    }
                     loadProfileData()
                 }
                 .onFailure { e ->
@@ -423,6 +446,5 @@ class ProfileViewModel : ViewModel() {
     fun logout() { viewModelScope.launch { SupabaseClientObj.client.auth.signOut() } }
     fun clearDeleteStatus() { _deleteStatus.value = null }
     fun clearUnscheduleMessage() { _unscheduleMessage.value = null }
-    fun clearUnscheduleWarning() { _showUnscheduleWarning.value = false }
     fun clearReasonInput() { _showReasonInput.value = null }
 }

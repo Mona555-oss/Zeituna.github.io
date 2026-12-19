@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alfleyla.zeituna.data.models.Booking
 import com.alfleyla.zeituna.data.models.LessonEvent
+import com.alfleyla.zeituna.data.models.formatMoney
 import com.alfleyla.zeituna.theme.TurquoisePrimary
 import com.alfleyla.zeituna.theme.TurquoiseDark
 import com.alfleyla.zeituna.utils.DateTimeUtils
@@ -215,6 +216,16 @@ fun LessonItem(
                     color = Color.Black,
                     modifier = Modifier.padding(top = 2.dp)
                 )
+
+                val comesBack = when (event.cancel_result) {
+                    "full" -> "Lesson returned to the course"
+                    "half" -> "Credits returned: ${formatMoney(event.cancel_credits ?: 0.0)}"
+                    "none" -> "Nothing returned (less than 5 hours before)"
+                    else -> null
+                }
+                if (isUnscheduled && comesBack != null) {
+                    Text(text = comesBack, fontSize = 11.sp, color = Color.Black, modifier = Modifier.padding(top = 2.dp))
+                }
 
                 if (!event.unschedule_reason.isNullOrEmpty()) {
                     val reason = event.unschedule_reason!!

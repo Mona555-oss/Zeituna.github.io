@@ -3,9 +3,9 @@
 // The only place that talks to PayPal and the only way a paid package is
 // created. The website calls it with the logged-in user's token.
 //
-//   { action: "create",  service_id, promo_code?, return_base, lesson_date?, lesson_time? }
+//   { action: "create",  service_id, promo_code?, use_credits?, return_base, lesson_date?, lesson_time? }
 //       -> { ok: true, approve_url }           (send the student to PayPal)
-//       -> { ok: true, booking_id, ... }       (price was 0: package created)
+//       -> { ok: true, booking_id, ... }       (nothing left to pay: package created)
 //   { action: "capture", order_id }            (student came back from PayPal)
 //       -> { ok: true, booking_id, lesson_id, lesson_error }
 //   { action: "recover" }                      (student opened the site)
@@ -125,7 +125,15 @@ async function createOrder(userId: string, input: any) {
     price = Math.max(0, price - (Number(promo.discount) || 0));
     promoId = String(promo.id);
   }
-  const amount = money(price);
+
+  // Credits (1 credit = 1 dollar) pay first, PayPal the rest.
+  let credits = 0;
+  if (input.use_credits === true && price > 0) {
+    const { data: balance, error } = await admin.rpc("credit_balance", { p_user_id: userId });
+    if (error) throw new Error(`Could not read your credits: ${error.message}`);
+    credits = Number(money(Math.max(0, Math.min(Number(balance) || 0, price))));
+  }
+  const amount = money(price - credits);
 
   // Remember the chosen time, so it can be booked without the browser.
   const lesson: Record<string, string> = {};
@@ -138,12 +146,14 @@ async function createOrder(userId: string, input: any) {
   }
 
   const { data: payment, error } = await admin.from("payments")
-    .insert({ user_id: userId, service_id: serviceId, promo_id: promoId, amount, currency: CURRENCY, ...lesson })
+    .insert({ user_id: userId, service_id: serviceId, promo_id: promoId, amount, currency: CURRENCY, ...lesson,
+      ...(credits > 0 ? { credits_used: credits } : {}) })
     .select().single();
   if (error) throw new Error(`Could not start payment: ${error.message}`);
 
-  // Fully discounted: nothing to pay.
+  // Nothing left to pay after the discount and credits.
   if (Number(amount) === 0) {
+    await takeCredits(payment);
     return { ok: true, ...(await finish(payment, null, 0)) };
   }
 
@@ -217,6 +227,8 @@ async function settle(payment: any): Promise<Finished> {
       }
     }
 
+    await takeCredits(payment);
+
     ({ status, body } = await paypal(`${orderPath(payment.paypal_order_id)}/capture`, {
       method: "POST",
       headers: { "PayPal-Request-Id": `capture-${payment.id}`, Prefer: "return=representation" },
@@ -224,9 +236,11 @@ async function settle(payment: any): Promise<Finished> {
     if (status >= 300) {
       const problem = JSON.stringify(body);
       if (problem.includes("INSTRUMENT_DECLINED")) {
+        await giveCreditsBack(payment);
         throw new UserError("PayPal declined the payment. Please try again with another payment method.");
       }
       if (problem.includes("ORDER_NOT_APPROVED")) {
+        await giveCreditsBack(payment);
         throw new UserError("The payment was not finished on PayPal. You have not been charged.");
       }
       // Another request may be taking the money right now: look at the result.
@@ -235,6 +249,8 @@ async function settle(payment: any): Promise<Finished> {
         ({ body } = await paypal(orderPath(payment.paypal_order_id)));
       }
       if (body.status !== "COMPLETED") {
+        // A clear refusal: no money moved. After a server error we cannot know, so the credits wait.
+        if (status < 500) await giveCreditsBack(payment);
         throw new Error(`PayPal could not complete the payment (${status}): ${problem.slice(0, 300)}`);
       }
     }
@@ -247,17 +263,37 @@ async function settle(payment: any): Promise<Finished> {
     if (captures.some((c) => c.status === "PENDING")) {
       throw new UserError("PayPal is still processing this payment. Your package will appear on your dashboard when it is done.");
     }
+    await giveCreditsBack(payment);
     throw new UserError("PayPal has not confirmed this payment. If money was taken, please contact us.");
   }
   if (capture.amount?.currency_code !== CURRENCY || (unit.custom_id && unit.custom_id !== payment.id)) {
     await markFailed(payment.id);
+    await giveCreditsBack(payment);
     throw new Error("The PayPal payment does not match this order.");
   }
   return await finish(payment, capture.id, Number(capture.amount.value));
 }
 
-const markFailed = (paymentId: string) =>
-  admin.from("payments").update({ status: "failed" }).eq("id", paymentId).eq("status", "created");
+async function markFailed(paymentId: string) {
+  await admin.from("payments").update({ status: "failed" }).eq("id", paymentId).eq("status", "created");
+}
+
+// Takes the credits just before the money, so they cannot be spent twice.
+async function takeCredits(payment: any) {
+  if (!(Number(payment.credits_used) > 0)) return;
+  const { data: taken, error } = await admin.rpc("reserve_credits", { p_payment_id: payment.id });
+  if (error) throw new Error(`Could not use your credits: ${error.message}`);
+  if (!taken) {
+    await markFailed(payment.id);
+    throw new UserError("Your credits were already used for another purchase. You have not been charged.");
+  }
+}
+
+async function giveCreditsBack(payment: any) {
+  if (!(Number(payment.credits_used) > 0)) return;
+  const { error } = await admin.rpc("release_credits", { p_payment_id: payment.id });
+  if (error) console.error("release_credits:", payment.id, error.message);
+}
 
 async function finish(payment: any, captureId: string | null, amount: number): Promise<Finished> {
   return await bookSavedTime(payment, await completePayment(payment.id, captureId, amount));
@@ -289,6 +325,7 @@ async function settleInBackground(payment: any): Promise<Finished | null> {
     const { status, body } = await paypal(orderPath(payment.paypal_order_id));
     if (status === 404) {   // PayPal forgets orders that were never paid
       await markFailed(payment.id);
+      await giveCreditsBack(payment);
       return null;
     }
     if (status >= 300) throw new Error(`PayPal could not read the order (${status}).`);
@@ -301,6 +338,7 @@ async function settleInBackground(payment: any): Promise<Finished | null> {
         .eq("status", "completed").gt("created_at", payment.created_at).limit(1);
       if (newer?.length) {
         await markFailed(payment.id);
+        await giveCreditsBack(payment);
         return null;
       }
     }

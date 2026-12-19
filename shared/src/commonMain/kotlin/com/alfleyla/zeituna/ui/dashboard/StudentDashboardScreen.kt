@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alfleyla.zeituna.data.models.formatMoney
 import com.alfleyla.zeituna.profile.ProfileViewModel
 import com.alfleyla.zeituna.theme.TurquoisePrimary
 import com.alfleyla.zeituna.theme.TurquoiseDark
@@ -49,7 +50,8 @@ fun StudentDashboardScreen(
     
     // Dialog States
     val showReasonInput by viewModel.showReasonInput.collectAsState()
-    val showUnscheduleWarning by viewModel.showUnscheduleWarning.collectAsState()
+    val credits by viewModel.credits.collectAsState()
+    val cancelTerms by viewModel.cancelTerms.collectAsState()
     val unscheduleMessage by viewModel.unscheduleMessage.collectAsState()
 
     var showMenu by remember { mutableStateOf(false) }
@@ -158,6 +160,15 @@ fun StudentDashboardScreen(
                                 fontSize = 14.sp,
                                 color = Color.Black
                             )
+                            credits?.let { entries ->
+                                Text(
+                                    text = "Credits: ${formatMoney(entries.sumOf { it.amount })}",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TurquoisePrimary,
+                                    modifier = Modifier.padding(top = 4.dp).clickable(onClick = onNavigateToAccount)
+                                )
+                            }
                         }
                     }
                 }
@@ -246,6 +257,8 @@ fun StudentDashboardScreen(
             // Dialogs
             showReasonInput?.let { lesson ->
                 UnscheduleReasonDialog(
+                    terms = cancelTerms,
+                    isTeacher = false,
                     onDismiss = { viewModel.clearReasonInput() },
                     onConfirm = { reason ->
                         viewModel.performUnschedule(lesson, reason)
@@ -254,20 +267,11 @@ fun StudentDashboardScreen(
                 )
             }
             
-            if (showUnscheduleWarning) {
-                UnscheduleWarningDialog(
-                    message = "Lessons canceled with less than 20 hours notice cannot be rescheduled and will be marked as completed.",
-                    onConfirm = { 
-                        viewModel.clearUnscheduleWarning()
-                    }
-                )
-            }
-            
             unscheduleMessage?.let { msg ->
                 AlertDialog(
                     onDismissRequest = { viewModel.clearUnscheduleMessage() },
-                    title = { Text("Success") },
-                    text = { Text(msg) },
+                    title = { Text(if (msg.startsWith("Failed")) "Something went wrong" else "Done") },
+                    text = { Text(msg.removePrefix("Failed: ")) },
                     confirmButton = {
                         Button(onClick = { viewModel.clearUnscheduleMessage() }) {
                             Text("OK")

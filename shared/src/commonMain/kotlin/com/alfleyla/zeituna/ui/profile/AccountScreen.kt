@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alfleyla.zeituna.data.models.CreditEntry
+import com.alfleyla.zeituna.data.models.formatMoney
 import com.alfleyla.zeituna.profile.ProfileViewModel
 import com.alfleyla.zeituna.theme.TurquoisePrimary
 import com.alfleyla.zeituna.theme.TurquoiseDark
@@ -28,6 +30,7 @@ fun AccountScreen(
 ) {
     val profile by viewModel.profile.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
+    val credits by viewModel.credits.collectAsState()
     val deleteStatus by viewModel.deleteStatus.collectAsState()
 
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -78,6 +81,8 @@ fun AccountScreen(
                         AccountInfoField("Member Since", formatMemberDate(profile?.created_at))
                     }
                 }
+
+                credits?.let { CreditsCard(it) }
 
                 Spacer(modifier = Modifier.weight(1f))
 
@@ -142,6 +147,41 @@ fun AccountScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun CreditsCard(entries: List<CreditEntry>) {
+    Card(
+        elevation = 2.dp,
+        shape = RoundedCornerShape(12.dp),
+        backgroundColor = Color.White,
+        modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            AccountInfoField("Credits", formatMoney(entries.sumOf { it.amount }))
+            Text(
+                text = "1 credit is worth $1 towards your next course. Credits do not expire.",
+                fontSize = 14.sp,
+                color = Color.DarkGray,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+            entries.take(20).forEach { entry ->
+                Divider(modifier = Modifier.padding(vertical = 10.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text(entry.label, fontSize = 14.sp, color = Color.Black)
+                        Text(formatMemberDate(entry.created_at), fontSize = 12.sp, color = Color.DarkGray)
+                    }
+                    Text(
+                        text = (if (entry.amount > 0) "+" else "") + formatMoney(entry.amount),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (entry.amount > 0) TurquoisePrimary else Color.Black
+                    )
+                }
+            }
+        }
     }
 }
 

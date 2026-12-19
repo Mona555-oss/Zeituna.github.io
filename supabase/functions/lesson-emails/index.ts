@@ -101,9 +101,17 @@ async function build(mail: Waiting) {
   } else {
     intro = toTeacher ? `${studentName} cancelled this lesson.` : `${teacherName} cancelled this lesson.`.replace(/^your/, "Your");
   }
+  const credits = Number(lesson.cancel_credits) || 0;
+  const returned = lesson.cancel_result === "half"
+    ? (credits > 0
+      ? `You received ${credits.toFixed(2)} credits, worth $${credits.toFixed(2)} towards your next purchase.`
+      : "This lesson cost nothing, so there are no credits to return.")
+    : lesson.cancel_result === "none"
+    ? "It was cancelled shortly before the start, so the lesson is not returned."
+    : "The lesson is back in your course. You can choose a new time on your dashboard.";
   const closing = booked
     ? (toTeacher ? "You can see all your lessons on your dashboard." : "You can see or unschedule your lesson on your dashboard.")
-    : (toTeacher ? "This time is free again in your calendar." : "The lesson is back in your course. You can choose a new time on your dashboard.");
+    : (toTeacher ? "This time is free again in your calendar." : returned);
 
   const rows: [string, string][] = [["Course", course], ["Date", t.day], ["Time", `${t.time} (${t.zone})`]];
   rows.push(toTeacher ? ["Student", studentName] : ["Teacher", oneLine(teacher?.full_name) || "Zeituna"]);

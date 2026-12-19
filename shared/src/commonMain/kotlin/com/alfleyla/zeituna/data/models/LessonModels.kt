@@ -22,7 +22,9 @@ data class LessonEvent(
     val parent_package_id: String? = null,
     val unschedule_reason: String? = null,
     val client_name: String? = null,
-    val teacher_timezone: String? = null
+    val teacher_timezone: String? = null,
+    val cancel_result: String? = null,
+    val cancel_credits: Double? = null
 )
 
 /** A teacher's repeating weekly hours. weekday: 1 = Monday ... 7 = Sunday. */

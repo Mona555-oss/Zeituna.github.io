@@ -32,6 +32,7 @@ import com.alfleyla.zeituna.booking.CalendarBookingViewModel
 import com.alfleyla.zeituna.data.models.TimeSlot
 import com.alfleyla.zeituna.data.PaymentRepository
 import com.alfleyla.zeituna.data.models.LessonService
+import com.alfleyla.zeituna.data.models.formatMoney
 import com.alfleyla.zeituna.theme.TurquoisePrimary
 import com.alfleyla.zeituna.theme.TurquoiseDark
 import com.alfleyla.zeituna.utils.*
@@ -71,9 +72,16 @@ fun CalendarBookingScreen(
     var agreedToTerms by remember { mutableStateOf(false) }
     var showMarginDialog by remember { mutableStateOf(false) }
 
-    val showTermsSection = remember(isPrepaid, profile) {
-        !isPrepaid && profile?.agreed_to_purchase_terms != true
-    }
+    // Asked with every purchase, because the cancellation rules can change.
+    val showTermsSection = !isPrepaid
+
+    val creditBalance by viewModel.creditBalance.collectAsState()
+    var useCredits by remember { mutableStateOf(true) }
+    val price = service.price.coerceAtLeast(0.0)
+    val creditsToUse = if (!isPrepaid && useCredits) minOf(creditBalance, price).coerceAtLeast(0.0) else 0.0
+    val leftToPay = price - creditsToUse
+    val nothingToPay = formatMoney(leftToPay) == "0.00"
+    LaunchedEffect(Unit) { if (!isPrepaid) viewModel.refreshCredits() }
 
     val scrollState = rememberScrollState()
 
@@ -231,6 +239,20 @@ fun CalendarBookingScreen(
                         )
                     }
 
+                    if (startsWithin24Hours(selectedDate, selectedTime, slots)) {
+                        Text(
+                            text = "This lesson starts in less than 24 hours. If you cancel it, you won't get the whole lesson back.",
+                            fontSize = 14.sp,
+                            color = TurquoiseDark,
+                            modifier = Modifier.padding(top = 16.dp)
+                        )
+                    }
+
+                    if (!isPrepaid && creditBalance > 0 && price > 0) {
+                        Spacer(modifier = Modifier.height(24.dp))
+                        CreditsSection(creditBalance, price, creditsToUse, useCredits) { useCredits = it }
+                    }
+
                     if (showTermsSection) {
                         Spacer(modifier = Modifier.height(24.dp))
                         TermsSection(
@@ -276,7 +298,8 @@ fun CalendarBookingScreen(
                                         promoCode = promoCode,
                                         date = selectedDate.toString(),
                                         time = time,
-                                        returnBase = baseUrl
+                                        returnBase = baseUrl,
+                                        useCredits = creditsToUse > 0
                                     )
                                 }
                             }
@@ -286,7 +309,16 @@ fun CalendarBookingScreen(
                         colors = ButtonDefaults.buttonColors(backgroundColor = TurquoisePrimary),
                         shape = RoundedCornerShape(8.dp)
                     ) {
-                        Text(if (isPrepaid) "Confirm Schedule" else "Pay with PayPal", color = Color.White, fontSize = 18.sp)
+                        Text(
+                            text = when {
+                                isPrepaid -> "Confirm Schedule"
+                                nothingToPay && creditsToUse > 0 -> "Pay with credits"
+                                nothingToPay -> "Confirm"
+                                else -> "Pay $${formatMoney(leftToPay)} with PayPal"
+                            },
+                            color = Color.White,
+                            fontSize = 18.sp
+                        )
                     }
 
                     if (bookingStatus?.isFailure == true) {
@@ -516,6 +548,65 @@ fun TimeSlotGrid(
     }
 }
 
+private fun startsWithin24Hours(date: LocalDate, time: String?, slots: List<TimeSlot>): Boolean {
+    val slot = slots.firstOrNull { it.start == time } ?: return false
+    return try {
+        val start = LocalDateTime(date, LocalTime.parse(slot.start.padStart(5, '0').take(5)))
+            .toInstant(DateTimeUtils.safeTimeZone(slot.teacherTimeZone, preferMadrid = true))
+        (start - Clock.System.now()).inWholeMinutes < 24 * 60
+    } catch (e: Throwable) {
+        false
+    }
+}
+
+@Composable
+private fun CreditsSection(
+    balance: Double,
+    price: Double,
+    used: Double,
+    useCredits: Boolean,
+    onUseCreditsChange: (Boolean) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.White.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+            .padding(12.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().clickable { onUseCreditsChange(!useCredits) }
+        ) {
+            Checkbox(
+                checked = useCredits,
+                onCheckedChange = onUseCreditsChange,
+                colors = CheckboxDefaults.colors(checkedColor = TurquoisePrimary)
+            )
+            Text(
+                text = "Use my credits (${formatMoney(balance)} available)",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.Black
+            )
+        }
+        PriceLine("Price", "$${formatMoney(price)}")
+        if (used > 0) PriceLine("Credits", "-$${formatMoney(used)}")
+        PriceLine("Left to pay", "$${formatMoney(price - used)}", bold = true)
+    }
+}
+
+@Composable
+private fun PriceLine(label: String, value: String, bold: Boolean = false) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        val weight = if (bold) FontWeight.Bold else FontWeight.Normal
+        Text(label, fontSize = 14.sp, fontWeight = weight, color = Color.Black)
+        Text(value, fontSize = 14.sp, fontWeight = weight, color = Color.Black)
+    }
+}
+
 @Composable
 fun TermsSection(agreed: Boolean, onAgreedChange: (Boolean) -> Unit) {
     Column(
@@ -525,10 +616,19 @@ fun TermsSection(agreed: Boolean, onAgreedChange: (Boolean) -> Unit) {
             .padding(12.dp)
     ) {
         Text(
-            text = "I understand that lesson courses and individual lesson purchases are non-refundable. I may unschedule or reschedule my lessons at no additional cost up to 20 hours before the scheduled start time. Lessons that are not unscheduled within this period may be considered completed. Read the full terms of service for more details.",
+            text = "Purchases are not refunded in money. If I cancel a lesson more than 24 hours before it starts, I get the whole lesson back. Between 24 and 5 hours before, I get half its price in credits. Less than 5 hours before, or if I do not come, I get nothing back. If the teacher cancels, I always get the lesson back.",
             fontSize = 12.sp,
             color = Color.Black,
             lineHeight = 16.sp
+        )
+        Text(
+            text = "Read the full terms of service",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = TurquoisePrimary,
+            modifier = Modifier.padding(top = 6.dp).clickable {
+                platformOpenUrl("https://zeitun-a.com/terms_of_service.html")
+            }
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,

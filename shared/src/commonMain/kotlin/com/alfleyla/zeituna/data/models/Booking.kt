@@ -28,5 +28,7 @@ data class Booking(
     val parent_package_id: String? = null,
     val expires_at: String? = null,
     val service: LessonService? = null,
-    val unschedule_reason: String? = null
+    val unschedule_reason: String? = null,
+    val cancel_result: String? = null,
+    val cancel_credits: Double? = null
 )

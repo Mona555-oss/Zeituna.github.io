@@ -8,11 +8,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.alfleyla.zeituna.data.models.LessonEvent
+import com.alfleyla.zeituna.data.models.CancelTerms
+import com.alfleyla.zeituna.data.models.formatMoney
 import com.alfleyla.zeituna.theme.TurquoisePrimary
 
 @Composable
 fun UnscheduleReasonDialog(
+    terms: CancelTerms?,
+    isTeacher: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
@@ -23,7 +26,7 @@ fun UnscheduleReasonDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Unschedule Reason",
+                text = "Cancel this lesson?",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.Black
@@ -31,6 +34,13 @@ fun UnscheduleReasonDialog(
         },
         text = {
             Column {
+                Text(
+                    text = whatComesBack(terms, isTeacher),
+                    fontSize = 16.sp,
+                    lineHeight = 22.sp,
+                    color = Color.Black,
+                    modifier = Modifier.padding(bottom = 16.dp)
+                )
                 OutlinedTextField(
                     value = reason,
                     onValueChange = { reason = it },
@@ -53,47 +63,28 @@ fun UnscheduleReasonDialog(
                 colors = ButtonDefaults.buttonColors(backgroundColor = TurquoisePrimary),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
-                Text("Confirm Unschedule", color = Color.White)
+                Text("Cancel the lesson", color = Color.White)
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
+            ) {
+                Text("Keep the lesson", color = TurquoisePrimary)
             }
         }
     )
 }
 
-@Composable
-fun UnscheduleWarningDialog(
-    message: String,
-    onConfirm: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = { },
-        buttons = {
-            Button(
-                onClick = onConfirm,
-                colors = ButtonDefaults.buttonColors(backgroundColor = TurquoisePrimary),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 24.dp),
-                shape = MaterialTheme.shapes.medium
-            ) {
-                Text("I understand", color = Color.White, fontSize = 16.sp)
-            }
-        },
-        title = {
-            Text(
-                text = "Unschedule Policy",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.Black
-            )
-        },
-        text = {
-            Text(
-                text = message,
-                fontSize = 16.sp,
-                color = Color.DarkGray,
-                lineHeight = 22.sp
-            )
-        },
-        modifier = Modifier.padding(16.dp)
-    )
+private fun whatComesBack(terms: CancelTerms?, isTeacher: Boolean): String = when {
+    isTeacher -> "The lesson goes back to the student's course, so they can choose another time."
+    terms == null || terms.result == "full" ->
+        "You get the whole lesson back in your course and can choose another time."
+    terms.result == "half" && terms.credits > 0 ->
+        "This lesson starts soon, so you don't get the lesson back. You get half its price: ${formatMoney(terms.credits)} credits, worth $${formatMoney(terms.credits)} towards your next purchase."
+    terms.result == "half" ->
+        "This lesson starts soon, so you don't get the lesson back. It cost nothing, so there are no credits to return."
+    else ->
+        "This lesson starts in less than 5 hours, so you don't get anything back. Cancelling still lets your teacher know you are not coming."
 }

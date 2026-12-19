@@ -37,6 +37,23 @@ class CalendarBookingViewModel : ViewModel() {
     private val _hasPreviousPurchases = MutableStateFlow(false)
     val hasPreviousPurchases: StateFlow<Boolean> = _hasPreviousPurchases
 
+    private val _creditBalance = MutableStateFlow(0.0)
+    val creditBalance: StateFlow<Double> = _creditBalance
+
+    /** Credits change when a lesson is cancelled or bought, so the checkout reads them each time it opens. */
+    fun refreshCredits() {
+        viewModelScope.launch {
+            _creditBalance.value = try {
+                SupabaseClientObj.client.auth.awaitInitialization()
+                val user = SupabaseClientObj.client.auth.currentUserOrNull()
+                if (user == null) 0.0 else BookingRepository.getCredits(user.id).sumOf { it.amount }
+            } catch (e: Exception) {
+                platformLog("CalendarVM", "Credits not loaded: ${e.message}", true)
+                0.0
+            }
+        }
+    }
+
     init {
         fetchCurrentUserProfile()
     }
@@ -141,10 +158,10 @@ class CalendarBookingViewModel : ViewModel() {
      * and returns either a PayPal page to send the student to, or, for a fully
      * discounted package, the new package straight away.
      */
-    fun startCheckout(serviceId: String, promoCode: String?, date: String, time: String, returnBase: String) {
+    fun startCheckout(serviceId: String, promoCode: String?, date: String, time: String, returnBase: String, useCredits: Boolean) {
         viewModelScope.launch {
             _isLoading.value = true
-            PaymentRepository.startCheckout(serviceId, promoCode, date, time, returnBase)
+            PaymentRepository.startCheckout(serviceId, promoCode, date, time, returnBase, useCredits)
                 .onSuccess { checkout ->
                     when (checkout) {
                         is PaymentRepository.Checkout.GoToPayPal -> {
