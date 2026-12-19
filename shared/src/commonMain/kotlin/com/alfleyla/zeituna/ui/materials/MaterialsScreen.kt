@@ -27,28 +27,58 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.alfleyla.zeituna.data.CourseLesson
 import com.alfleyla.zeituna.data.models.PromoCode
 import com.alfleyla.zeituna.profile.ProfileViewModel
 import com.alfleyla.zeituna.theme.TurquoisePrimary
 import com.alfleyla.zeituna.theme.TurquoiseDark
+import com.alfleyla.zeituna.ui.IllustratedPage
 import com.alfleyla.zeituna.ui.booking.VideoPlayer
 import com.alfleyla.zeituna.utils.platformLog
 import coil3.compose.AsyncImage
+import silentspace.shared.generated.resources.Res
+import silentspace.shared.generated.resources.bg
+
+/** Where the student is inside the materials. */
+private sealed interface MaterialsPage {
+    val title: String
+    val parent: MaterialsPage?
+
+    data object Home : MaterialsPage {
+        override val title = "Learning Materials"
+        override val parent = null
+    }
+    data object Course : MaterialsPage {
+        override val title = "My course"
+        override val parent = Home
+    }
+    data object Media : MaterialsPage {
+        override val title = "Learn with media"
+        override val parent = Home
+    }
+    data object Verbs : MaterialsPage {
+        override val title = "Verb trainer"
+        override val parent = Home
+    }
+    data class Lesson(val lesson: CourseLesson) : MaterialsPage {
+        override val title = "Lesson ${lesson.number}"
+        override val parent = Course
+    }
+    data class Game(val lesson: CourseLesson, val game: LessonGame) : MaterialsPage {
+        override val title = game.title
+        override val parent = Lesson(lesson)
+    }
+}
 
 @Composable
 fun MaterialsScreen(
     viewModel: ProfileViewModel,
     onBack: () -> Unit
 ) {
-    val materials by viewModel.materials.collectAsState()
-    val isLoading by viewModel.isLoading.collectAsState()
     val profile by viewModel.profile.collectAsState()
-
-    var selectedPromo by remember { mutableStateOf<PromoCode?>(null) }
-    var promoToDelete by remember { mutableStateOf<PromoCode?>(null) }
-    
-    val isTeacher = profile?.role == "teacher"
-    val lazyListState = rememberLazyListState()
+    val practiceDone by viewModel.practiceDone.collectAsState()
+    val done = practiceDone + (profile?.solved_quizzes ?: emptyList())
+    var page by remember { mutableStateOf<MaterialsPage>(MaterialsPage.Home) }
 
     LaunchedEffect(Unit) {
         viewModel.fetchMaterials()
@@ -57,10 +87,10 @@ fun MaterialsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Learning Materials", color = Color.White) },
+                title = { Text(page.title, color = Color.White) },
                 backgroundColor = TurquoisePrimary,
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = { page.parent?.let { page = it } ?: onBack() }) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
                     }
                 }
@@ -68,85 +98,141 @@ fun MaterialsScreen(
         }
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            if (isLoading) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = TurquoisePrimary)
-                }
-            } else if (materials.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No materials available yet.", color = Color.Gray)
-                }
-            } else {
-                LazyColumn(
-                    state = lazyListState,
-                    modifier = Modifier.fillMaxSize().padding(16.dp)
-                ) {
-                    materials.forEach { (language, list) ->
-                        item {
-                            Text(
-                                text = language,
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TurquoiseDark,
-                                modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
+            // Every page starts at its own top
+            key(page) {
+                val current = page
+                if (current == MaterialsPage.Media) {
+                    MediaPage(viewModel)
+                } else {
+                    IllustratedPage(art = Res.drawable.bg, artScale = ContentScale.Fit, artAlpha = 0.16f) { width ->
+                        when (current) {
+                            MaterialsPage.Home -> MaterialsHome(
+                                width = width,
+                                done = done,
+                                onCourse = { page = MaterialsPage.Course },
+                                onMedia = { page = MaterialsPage.Media },
+                                onVerbs = { page = MaterialsPage.Verbs }
                             )
-                        }
-                        items(list) { promo ->
-                            val isSolved = profile?.solved_quizzes?.contains(promo.id.toString()) == true
-                            MaterialCard(
-                                promo = promo,
-                                isUsed = isSolved,
-                                isTeacher = isTeacher,
-                                onClick = { selectedPromo = promo },
-                                onDelete = { promoToDelete = promo }
+                            MaterialsPage.Course -> CourseLessonsPage(done) { page = MaterialsPage.Lesson(it) }
+                            MaterialsPage.Verbs -> VerbTrainerPage()
+                            MaterialsPage.Media -> {}
+                            is MaterialsPage.Lesson -> LessonPage(
+                                lesson = current.lesson,
+                                width = width,
+                                done = done,
+                                onGame = { page = MaterialsPage.Game(current.lesson, it) },
+                                onHomework = { task, isDone -> viewModel.setPracticeDone(task.id, isDone) }
                             )
+                            is MaterialsPage.Game -> {
+                                val lesson = current.lesson
+                                val finished = { viewModel.setPracticeDone(current.game.idIn(lesson), true) }
+                                val back = { page = current.parent }
+                                when (current.game) {
+                                    LessonGame.Match -> MatchGame(lesson.pairs, finished, back)
+                                    LessonGame.Situations -> SituationGame(lesson.situations, finished, back)
+                                    LessonGame.WordOrder -> WordOrderGame(lesson.wordOrder, finished, back)
+                                }
+                            }
                         }
                     }
-                    item { Spacer(Modifier.height(32.dp)) }
                 }
-
-                VerticalScrollbar(
-                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
-                    adapter = rememberScrollbarAdapter(lazyListState)
-                )
             }
         }
+    }
+}
 
-        selectedPromo?.let { promo ->
-            val isSolved = profile?.solved_quizzes?.contains(promo.id.toString()) == true
-            PromoQuizDialog(
-                promo = promo,
-                isAlreadyUsed = isSolved,
-                onDismiss = { selectedPromo = null },
-                onClaimed = {
-                    promo.id?.let { viewModel.markQuizAsSolved(it) }
+/** The videos with a quiz, by language. */
+@Composable
+private fun MediaPage(viewModel: ProfileViewModel) {
+    val materials by viewModel.materials.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    val profile by viewModel.profile.collectAsState()
+
+    var selectedPromo by remember { mutableStateOf<PromoCode?>(null) }
+    var promoToDelete by remember { mutableStateOf<PromoCode?>(null) }
+
+    val isTeacher = profile?.role == "teacher"
+    val lazyListState = rememberLazyListState()
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (isLoading) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = TurquoisePrimary)
+            }
+        } else if (materials.isEmpty()) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("No materials available yet.", color = Color.Gray)
+            }
+        } else {
+            LazyColumn(
+                state = lazyListState,
+                modifier = Modifier.fillMaxSize().padding(16.dp)
+            ) {
+                materials.forEach { (language, list) ->
+                    item {
+                        Text(
+                            text = language,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TurquoiseDark,
+                            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
+                        )
+                    }
+                    items(list) { promo ->
+                        val isSolved = profile?.solved_quizzes?.contains(promo.id.toString()) == true
+                        MaterialCard(
+                            promo = promo,
+                            isUsed = isSolved,
+                            isTeacher = isTeacher,
+                            onClick = { selectedPromo = promo },
+                            onDelete = { promoToDelete = promo }
+                        )
+                    }
                 }
+                item { Spacer(Modifier.height(32.dp)) }
+            }
+
+            VerticalScrollbar(
+                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                adapter = rememberScrollbarAdapter(lazyListState)
             )
         }
+    }
 
-        promoToDelete?.let { promo ->
-            AlertDialog(
-                onDismissRequest = { promoToDelete = null },
-                title = { Text("Delete Material?") },
-                text = { Text("Are you sure you want to permanently delete \"${promo.subject ?: ""}\"? This cannot be undone.") },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            promo.id?.let { viewModel.deleteMaterial(it) }
-                            promoToDelete = null
-                        },
-                        colors = ButtonDefaults.buttonColors(backgroundColor = Color.Red)
-                    ) {
-                        Text("Delete", color = Color.White)
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { promoToDelete = null }) {
-                        Text("Cancel")
-                    }
+    selectedPromo?.let { promo ->
+        val isSolved = profile?.solved_quizzes?.contains(promo.id.toString()) == true
+        PromoQuizDialog(
+            promo = promo,
+            isAlreadyUsed = isSolved,
+            onDismiss = { selectedPromo = null },
+            onClaimed = {
+                promo.id?.let { viewModel.markQuizAsSolved(it) }
+            }
+        )
+    }
+
+    promoToDelete?.let { promo ->
+        AlertDialog(
+            onDismissRequest = { promoToDelete = null },
+            title = { Text("Delete Material?") },
+            text = { Text("Are you sure you want to permanently delete \"${promo.subject ?: ""}\"? This cannot be undone.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        promo.id?.let { viewModel.deleteMaterial(it) }
+                        promoToDelete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(backgroundColor = Color.Red)
+                ) {
+                    Text("Delete", color = Color.White)
                 }
-            )
-        }
+            },
+            dismissButton = {
+                TextButton(onClick = { promoToDelete = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 

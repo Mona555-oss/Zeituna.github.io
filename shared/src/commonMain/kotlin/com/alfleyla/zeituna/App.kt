@@ -16,6 +16,7 @@ import com.alfleyla.zeituna.data.SupabaseClientObj
 import com.alfleyla.zeituna.data.models.LessonService
 import com.alfleyla.zeituna.profile.AvailabilityViewModel
 import com.alfleyla.zeituna.profile.ProfileViewModel
+import com.alfleyla.zeituna.theme.LoadArabicFont
 import com.alfleyla.zeituna.theme.ZeitunaTheme
 import com.alfleyla.zeituna.ui.auth.LoginScreen
 import com.alfleyla.zeituna.ui.auth.RegisterScreen
@@ -125,6 +126,8 @@ fun App() {
     }
 
     ZeitunaTheme {
+        LoadArabicFont()
+
         // Restore state if returning from PayPal
         LaunchedEffect(Unit) {
             val url = platformGetCurrentUrl()

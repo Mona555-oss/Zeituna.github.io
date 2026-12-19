@@ -41,6 +41,10 @@ class ProfileViewModel : ViewModel() {
     private val _materials = MutableStateFlow<Map<String, List<PromoCode>>>(emptyMap())
     val materials: StateFlow<Map<String, List<PromoCode>>> = _materials
 
+    /** Ids of the lesson games and homework tasks the student has finished. */
+    private val _practiceDone = MutableStateFlow<Set<String>>(emptySet())
+    val practiceDone: StateFlow<Set<String>> = _practiceDone
+
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
 
@@ -133,6 +137,7 @@ class ProfileViewModel : ViewModel() {
         _completedLessons.value = emptyList()
         _unscheduledLessons.value = emptyList()
         _materials.value = emptyMap()
+        _practiceDone.value = emptySet()
         _credits.value = null
     }
 
@@ -284,6 +289,23 @@ class ProfileViewModel : ViewModel() {
                     _profile.value = currentProfile.copy(solved_quizzes = updatedList)
                 }
             } catch (e: Exception) { platformLog("ProfileVM", "Solve error: ${e.message}", true) }
+        }
+    }
+
+    /** Ticks or unticks a lesson game or homework task. Kept with the solved quizzes. */
+    fun setPracticeDone(practiceId: String, done: Boolean) {
+        _practiceDone.value = if (done) _practiceDone.value + practiceId else _practiceDone.value - practiceId
+        viewModelScope.launch {
+            try {
+                val currentProfile = _profile.value ?: return@launch
+                if (currentProfile.solved_quizzes.contains(practiceId) == done) return@launch
+                val updatedList =
+                    if (done) currentProfile.solved_quizzes + practiceId else currentProfile.solved_quizzes - practiceId
+                SupabaseClientObj.client.postgrest["profiles"].update(mapOf("solved_quizzes" to updatedList)) {
+                    filter { eq("id", currentProfile.id) }
+                }
+                _profile.value = currentProfile.copy(solved_quizzes = updatedList)
+            } catch (e: Exception) { platformLog("ProfileVM", "Practice error: ${e.message}", true) }
         }
     }
 
