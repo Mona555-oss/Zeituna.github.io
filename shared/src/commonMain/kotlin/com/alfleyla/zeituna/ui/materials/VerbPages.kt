@@ -133,7 +133,7 @@ fun VerbPage(
     Card(elevation = 2.dp, shape = CardShape, border = CardBorder, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text("Example in the present", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = SoftText)
-            ArabicText(table.example.arabic, 24, modifier = Modifier.fillMaxWidth())
+            ArabicText(table.example.arabic, 24, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
             SoundText(table.example.sound)
             Text(table.example.english, fontSize = 15.sp, lineHeight = 21.sp, color = TurquoiseDark)
         }
