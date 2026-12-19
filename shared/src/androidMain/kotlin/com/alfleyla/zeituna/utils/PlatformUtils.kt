@@ -50,6 +50,13 @@ actual fun platformGetTimeZoneId(): String {
     return TimeZone.getDefault().id
 }
 
+// The home page only exists on the website.
+actual fun platformShowHome() {}
+
+actual fun platformSetSignedIn(signedIn: Boolean, name: String) {}
+
+actual fun platformOnAddressChange(onChange: () -> Unit) {}
+
 actual fun platformPickFile(allowedExtensions: List<String>, onResult: (ByteArray?, String?) -> Unit) {
     // File picking on Android is handled by Intents in Activity/Fragment
 }

@@ -23,6 +23,15 @@ expect fun platformGetSessionData(key: String): String?
 
 expect fun platformGetTimeZoneId(): String
 
+/** Shows the website's home page in front of the app. */
+expect fun platformShowHome()
+
+/** Tells the home page who is logged in, so its top bar shows the profile or "Log in". */
+expect fun platformSetSignedIn(signedIn: Boolean, name: String)
+
+/** Calls [onChange] when the part of the address after # changes, such as #/materials. */
+expect fun platformOnAddressChange(onChange: () -> Unit)
+
 /**
  * Opens a platform-specific file picker and returns the file bytes and name.
  */

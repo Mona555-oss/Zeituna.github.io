@@ -3,6 +3,7 @@ package com.alfleyla.zeituna.ui.dashboard
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.VerticalScrollbar
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
@@ -10,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExitToApp
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
@@ -32,6 +34,7 @@ import silentspace.shared.generated.resources.sub_sub_icon
 fun StudentDashboardScreen(
     viewModel: ProfileViewModel,
     onLogout: () -> Unit,
+    onNavigateHome: () -> Unit,
     onBuyClick: () -> Unit,
     onPackageClick: (com.alfleyla.zeituna.data.models.Booking) -> Unit,
     onNavigateToMaterials: () -> Unit,
@@ -74,6 +77,16 @@ fun StudentDashboardScreen(
                         ) {
                             DropdownMenuItem(onClick = {
                                 showMenu = false
+                                onNavigateHome()
+                            }) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Home, contentDescription = null, tint = TurquoisePrimary)
+                                    Spacer(Modifier.width(12.dp))
+                                    Text("Home")
+                                }
+                            }
+                            DropdownMenuItem(onClick = {
+                                showMenu = false
                                 onNavigateToMaterials()
                             }) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -97,8 +110,8 @@ fun StudentDashboardScreen(
 
                     Image(
                         painter = painterResource(Res.drawable.sub_icon),
-                        contentDescription = null,
-                        modifier = Modifier.height(40.dp).align(Alignment.Center)
+                        contentDescription = "Home",
+                        modifier = Modifier.height(40.dp).align(Alignment.Center).clickable(onClick = onNavigateHome)
                     )
 
                     TextButton(
@@ -208,8 +221,7 @@ fun StudentDashboardScreen(
                 // Logout Button (at bottom)
                 Button(
                     onClick = {
-                        viewModel.logout()
-                        onLogout()
+                                                onLogout()
                     },
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                     colors = ButtonDefaults.buttonColors(backgroundColor = TurquoisePrimary),

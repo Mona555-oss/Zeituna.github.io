@@ -3,301 +3,556 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#F7F5EC">
-    <title>Zeituna — Your Language Journey Starts Here</title>
+    <meta name="theme-color" content="#F0F0DA">
+    <meta name="description" content="Online Egyptian Arabic and Modern Standard Arabic lessons, built around real conversation.">
+    <title>Zeituna — Online Arabic lessons</title>
+    <link rel="icon" type="image/png" href="olive.png">
 
     <style>
+        /* Colours are taken from the drawing of the two olives. */
         :root {
-            --cream: #F7F5EC;
-            --olive: #596B35;
-            --olive-dark: #46552A;
-            --olive-light: #E8EDDF;
-            --text: #263020;
-            --muted: #747966;
-            --white: #FFFDF8;
-            --border: rgba(89, 107, 53, 0.14);
+            --sky: #F0F0DA;
+            --ground: #E0DDAA;
+            --paper: #FFFEF8;
+            --olive: #556B2F;
+            --olive-dark: #3B4A20;
+            --ink: #2A2F1E;
+            --soft: #5D6350;
+            --coffee: #5B3F35;
+            --line: #D9D8BD;
+            --gutter: clamp(20px, 5vw, 56px);
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
-
-        html, body {
-            width: 100%;
-            height: 100%;
-            background: var(--cream);
-            font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-            overflow-x: hidden;
-        }
-
-        /* App container — Rendered underneath to ensure it loads properly */
-        #compose-receiver {
-            position: fixed;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            z-index: 1;
-            display: block;
-        }
-
-        /* Landing page — Overlay on top */
-        #landing-content {
-            position: relative;
-            z-index: 10;
-            min-height: 100vh;
-            background: var(--cream);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 40px 24px;
-            transition: opacity 0.4s ease;
-        }
-
-        .container {
-            width: 100%;
-            max-width: 440px;
-            text-align: center;
-            animation: fade-up 0.8s ease;
-        }
-
-        .logo {
-            width: 80px; height: 80px;
-            margin: 0 auto 24px;
-            border-radius: 24px;
-            background: var(--olive);
-            display: grid; place-items: center;
-            color: var(--white);
-            font-family: Georgia, serif;
-            font-size: 40px;
-            box-shadow: 0 10px 20px rgba(50, 60, 30, 0.15);
-        }
-
-        h1 {
-            font-family: Georgia, serif;
-            font-size: 42px;
-            color: var(--text);
-            line-height: 1.1;
-            margin-bottom: 16px;
-        }
-
-        h1 span { color: var(--olive); font-style: italic; }
-
-        .subtitle {
-            color: var(--muted);
-            font-size: 15px;
-            line-height: 1.6;
-            margin-bottom: 30px;
-        }
-
-        /* Image Placeholder */
-        .hero-image {
-            width: 100%;
-            height: 220px;
-            border-radius: 20px;
-            background: var(--olive-light);
-            margin-bottom: 32px;
-            overflow: hidden;
-            border: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .hero-image img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        .hero-image::after {
-            content: "Upload image here";
-            color: var(--olive);
-            font-size: 12px;
-            opacity: 0.6;
-        }
-
-        .login-button {
-            width: 100%;
-            padding: 18px;
-            background: var(--olive);
-            color: var(--white);
-            border: none;
-            border-radius: 12px;
-            font-weight: 700;
-            letter-spacing: 1px;
-            cursor: pointer;
-            box-shadow: 0 5px 15px rgba(50, 60, 30, 0.2);
-            transition: all 0.2s ease;
-        }
-
-        .login-button:hover {
-            background: var(--olive-dark);
-            transform: translateY(-2px);
-        }
-
-        .login-button:disabled {
-            opacity: 0.75;
-            cursor: default;
-            transform: none;
-        }
-
-        .status {
-            margin-top: 16px;
-            color: var(--text);
-            font-size: 15px;
-            line-height: 1.5;
-        }
-
-        .copy-button {
-            margin-top: 12px;
-            padding: 12px 20px;
-            background: transparent;
-            color: var(--olive);
-            border: 1px solid var(--olive);
-            border-radius: 12px;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
         [hidden] { display: none !important; }
 
-        .footer {
-            margin-top: 40px;
-            font-size: 12px;
-            color: #898C7A;
+        html { scroll-behavior: smooth; scroll-padding-top: 84px; -webkit-text-size-adjust: 100%; }
+
+        body {
+            background: var(--paper);
+            color: var(--ink);
+            font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+            font-size: 17px;
+            line-height: 1.6;
         }
 
-        @keyframes fade-up {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
+        body.app-open { overflow: hidden; }
+
+        a { color: var(--olive); }
+        a:focus-visible, button:focus-visible, summary:focus-visible {
+            outline: 3px solid var(--coffee);
+            outline-offset: 3px;
+        }
+
+        h1, h2, h3 { line-height: 1.15; text-wrap: balance; letter-spacing: -0.015em; }
+
+        /* The app (login, lessons, materials) sits behind the home page. */
+        /* 100vw: the same width with and without the home page scrollbar. */
+        #compose-receiver { position: fixed; top: 0; left: 0; width: 100vw; height: 100%; z-index: 1; }
+
+        #home { position: relative; z-index: 10; min-height: 100vh; background: var(--paper); }
+
+        .wrap { max-width: 1120px; margin: 0 auto; padding: 0 var(--gutter); }
+
+        /* ---------- Top bar ---------- */
+        .bar {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            background: var(--sky);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .bar .wrap { display: flex; align-items: center; gap: clamp(14px, 3vw, 32px); min-height: 68px; }
+        .bar .brand { margin-right: auto; display: block; line-height: 0; }
+        .bar .brand img { height: 44px; width: auto; }
+
+        .bar .link {
+            color: var(--ink);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 16px;
+            padding: 10px 0;
+        }
+        .bar .link:hover { text-decoration: underline; text-underline-offset: 5px; }
+
+        .button {
+            display: inline-block;
+            background: var(--olive);
+            color: #fff;
+            border: 2px solid var(--olive);
+            border-radius: 999px;
+            padding: 12px 24px;
+            font: inherit;
+            font-weight: 700;
+            line-height: 1.2;
+            text-decoration: none;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .button:hover { background: var(--olive-dark); border-color: var(--olive-dark); }
+        .button.plain { background: transparent; color: var(--olive-dark); }
+        .button.plain:hover { background: var(--olive-dark); color: #fff; }
+        .button.small { padding: 9px 18px; font-size: 16px; }
+
+        /* ---------- Profile menu ---------- */
+        .profile { position: relative; }
+        .profile summary {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            list-style: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 16px;
+            border-radius: 999px;
+        }
+        .profile summary::-webkit-details-marker { display: none; }
+        .profile .initial {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: var(--olive);
+            color: #fff;
+            font-weight: 700;
+        }
+        #profile-name { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .profile nav {
+            position: absolute;
+            right: 0;
+            top: calc(100% + 10px);
+            min-width: 190px;
+            background: var(--paper);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 8px;
+            box-shadow: 0 12px 30px rgba(42, 47, 30, 0.16);
+        }
+        .profile nav a {
+            display: block;
+            padding: 11px 14px;
+            border-radius: 8px;
+            color: var(--ink);
+            text-decoration: none;
+        }
+        .profile nav a:hover { background: var(--sky); }
+
+        /* ---------- Welcome ---------- */
+        .hero {
+            --art: min(500px, 46vw);          /* width of the drawing */
+            position: relative;
+            background: var(--sky);
+            overflow: hidden;
+        }
+        /* The ground in the drawing carries on across the whole page. */
+        .hero::after {
+            content: "";
+            position: absolute;
+            inset: auto 0 0 0;
+            height: calc(var(--art) * 0.1135);
+            background: var(--ground);
+        }
+        .hero .wrap {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) var(--art);
+            column-gap: clamp(20px, 4vw, 56px);
+            align-items: end;
+        }
+        .hero-text { align-self: center; padding: 56px 0 calc(var(--art) * 0.1135 + 48px); }
+        .hero h1 { font-size: clamp(36px, 5vw, 60px); font-weight: 800; color: var(--olive-dark); }
+        .hero p { margin: 18px 0 28px; max-width: 32em; font-size: 19px; color: var(--ink); }
+        .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+        .hero img {
+            display: block;
+            width: var(--art);
+            height: auto;
+            aspect-ratio: 554 / 500;
+            object-fit: cover;
+            object-position: 100% 100%;       /* only the olives, not the title in the drawing */
+            margin-top: 28px;
+        }
+
+        /* ---------- Courses ---------- */
+        .section { padding: clamp(56px, 8vw, 96px) 0; }
+        .section h2 { font-size: clamp(28px, 3.6vw, 40px); font-weight: 800; color: var(--olive-dark); }
+        .lead { margin-top: 12px; max-width: 38em; color: var(--soft); }
+
+        .courses {
+            list-style: none;
+            margin-top: 40px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            column-gap: clamp(28px, 6vw, 72px);
+        }
+        .courses li {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            padding: 32px 0;
+            border-top: 2px solid var(--line);
+        }
+        /* Speech bubbles, like the ones above the olives. */
+        .bubble {
+            position: relative;
+            background: #DEDCCD;
+            color: #1F2118;
+            border-radius: 46% 54% 50% 50% / 58% 52% 48% 42%;
+            padding: 10px 26px 14px;
+            font-size: 25px;
+            line-height: 1.5;
+            margin-bottom: 18px;
+        }
+        .courses h3 { font-size: 23px; font-weight: 750; color: var(--ink); }
+        .level { margin-top: 4px; color: var(--coffee); font-weight: 600; font-size: 16px; }
+        .courses p.about { margin: 10px 0 18px; color: var(--soft); max-width: 34em; }
+        .courses a { margin-top: auto; font-weight: 700; padding: 6px 0; text-underline-offset: 4px; }
+
+        /* ---------- Materials ---------- */
+        .materials { background: var(--olive-dark); color: #F4F3E2; }
+        .materials .wrap {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: clamp(24px, 6vw, 80px);
+            align-items: center;
+        }
+        .materials h2 { color: #fff; }
+        .materials p { margin: 14px 0 26px; max-width: 34em; color: #E2E3CB; }
+        .materials img { width: clamp(150px, 24vw, 270px); height: auto; display: block; }
+        .materials .button { background: #F0F0DA; border-color: #F0F0DA; color: var(--olive-dark); }
+        .materials .button:hover { background: #fff; border-color: #fff; }
+
+        footer { padding: 32px 0 40px; font-size: 15px; color: var(--soft); }
+        footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 26px; }
+        footer span { margin-right: auto; }
+        footer a { color: var(--soft); }
+
+        /* ---------- Shown while the app opens, or if it cannot ---------- */
+        #opening {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            background: var(--sky);
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            text-align: center;
+            overflow: auto;
+        }
+        #opening div { max-width: 420px; }
+        #opening img { width: 110px; height: auto; }
+        #opening h2 { margin: 18px 0 10px; font-size: 25px; color: var(--olive-dark); }
+        #opening p { margin-bottom: 22px; color: var(--ink); }
+        #opening .actions { justify-content: center; }
+        #opening.busy img { animation: sway 1.4s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+        @keyframes sway { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+
+        @media (max-width: 760px) {
+            .wide { display: none; }
+            .bar .wrap { min-height: 62px; }
+            .bar .brand img { height: 36px; }
+            .hero { --art: min(100vw, 430px); }
+            .hero .wrap { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+            .hero-text { padding: 36px 0 0; width: 100%; }
+            .hero img { margin-top: 8px; }
+            .courses { grid-template-columns: 1fr; margin-top: 28px; }
+            .courses li { padding: 26px 0; }
+            .materials .wrap { grid-template-columns: 1fr; }
+            .materials img { order: -1; }
+        }
+
+        @media (max-width: 420px) {
+            #profile-name { display: none; }
+            .bar .wrap { gap: 13px; }
+            .bar .link { font-size: 15px; }
+            .button.small { padding: 9px 14px; font-size: 15px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            #opening.busy img { animation: none; }
         }
     </style>
 </head>
 
 <body>
-    <!-- App receiver stays at the bottom level -->
-    <div id="compose-receiver"></div>
+    <div id="compose-receiver" inert></div>
 
-    <!-- Landing content stays on top until Log In is clicked -->
-    <div id="landing-content">
-        <main class="container">
-            <div class="logo">S</div>
-            <h1>Find your voice.<br><span>Discover a world.</span></h1>
-            <p class="subtitle">
-                A quieter space to grow your language skills, practise conversations,
-                and connect with tutors for your next online lesson.
-            </p>
-
-            <!-- IMAGE SPACE: Update 'src' with your image file name -->
-            <div class="hero-image">
-                <img src="feature-graphic.png" alt="Two people speaking" onerror="this.style.display='none'">
+    <div id="home">
+        <header class="bar">
+            <div class="wrap">
+                <a class="brand" href="#top" aria-label="Zeituna, home"><img src="logo.png" alt="Zeituna" width="88" height="44"></a>
+                <a class="link wide" href="#top">Home</a>
+                <a class="link" href="#courses">Courses</a>
+                <a class="link" href="#materials">Materials</a>
+                <a class="button small" id="login-link" href="#/login">Log in</a>
+                <details class="profile" id="profile" hidden>
+                    <summary aria-label="Your profile"><span class="initial" id="profile-initial" aria-hidden="true">Z</span><span id="profile-name">Profile</span></summary>
+                    <nav aria-label="Your profile">
+                        <a href="#/lessons">My lessons</a>
+                        <a href="#/materials">Materials</a>
+                        <a href="#/account">My account</a>
+                        <a href="#/logout">Log out</a>
+                    </nav>
+                </details>
             </div>
+        </header>
 
-            <button id="login-button" onclick="startApp()" class="login-button">LOG IN →</button>
-            <p id="status" class="status" role="status" hidden></p>
-            <button id="copy-button" onclick="copyLink()" class="copy-button" hidden>Copy link</button>
-            <p class="footer">Learn at your own pace. Speak with confidence.</p>
+        <main id="top">
+            <section class="hero">
+                <div class="wrap">
+                    <div class="hero-text">
+                        <h1>Learn Arabic by talking</h1>
+                        <p>Online lessons in Egyptian Arabic and Modern Standard Arabic, at your level and at a time that suits you.</p>
+                        <div class="actions">
+                            <a class="button" href="#/book">Book a lesson</a>
+                            <a class="button plain" href="#courses">See the courses</a>
+                        </div>
+                    </div>
+                    <img src="feature-graphic.png" width="554" height="500" alt="Two olives chatting over a cup of coffee, one in Arabic and one in Spanish">
+                </div>
+            </section>
+
+            <section class="section" id="courses">
+                <div class="wrap">
+                    <h2>Courses</h2>
+                    <p class="lead">Start from zero or pick up where you left off. Every lesson is online with your teacher.</p>
+
+                    <!-- To change a course, edit its text here. Prices and packages come from Supabase after login. -->
+                    <ul class="courses">
+                        <li>
+                            <span class="bubble" lang="arz" dir="rtl">إزيّك؟</span>
+                            <h3>Egyptian Arabic</h3>
+                            <p class="level">For beginners and improvers</p>
+                            <p class="about">The Arabic people speak in Egypt every day. You learn with a structured method that mixes textbooks, role-play, word games and conversation.</p>
+                            <a href="#/book">Book Egyptian Arabic</a>
+                        </li>
+                        <li>
+                            <span class="bubble" lang="ar" dir="rtl">كيف حالك؟</span>
+                            <h3>Modern Standard Arabic (Fusha)</h3>
+                            <p class="level">All levels</p>
+                            <p class="about">The Arabic of books, newspapers and TV news. You practise reading, writing, speaking and listening, and can bring a book you like.</p>
+                            <a href="#/book">Book Modern Standard Arabic</a>
+                        </li>
+                        <li>
+                            <span class="bubble" lang="arz" dir="rtl">يلا نتكلم!</span>
+                            <h3>Conversation practice</h3>
+                            <p class="level">From B1, in Egyptian or Standard Arabic</p>
+                            <p class="about">Get fluent by speaking about things you care about: news, travel, history, films or everyday life. You can choose the topic.</p>
+                            <a href="#/book">Book conversation practice</a>
+                        </li>
+                        <li>
+                            <span class="bubble" lang="arz" dir="rtl">يلا نبدأ!</span>
+                            <h3>Intensive summer course</h3>
+                            <p class="level">A1 to B2, in August only</p>
+                            <p class="about">About six hours a week in Egyptian or Standard Arabic, with a test at the end so you can see how far you have come.</p>
+                            <a href="#/book">Book the summer course</a>
+                        </li>
+                    </ul>
+                </div>
+            </section>
+
+            <section class="section materials" id="materials">
+                <div class="wrap">
+                    <div>
+                        <h2>Learning materials</h2>
+                        <p>Watch a short video and answer three questions about it. Get them right and you earn a discount on a course.</p>
+                        <a class="button" id="materials-link" href="#/materials">Log in to see the materials</a>
+                    </div>
+                    <img src="olive.png" width="270" height="270" alt="" loading="lazy">
+                </div>
+            </section>
         </main>
+
+        <footer>
+            <div class="wrap">
+                <span>Zeituna, online language classes</span>
+                <a href="privacy_policy.html">Privacy policy</a>
+                <a href="terms_of_service.html">Terms of service</a>
+                <a href="account-deletion.html">Delete your account</a>
+            </div>
+        </footer>
+    </div>
+
+    <div id="opening" role="status" hidden>
+        <div>
+            <img src="olive.png" alt="">
+            <h2 id="opening-title"></h2>
+            <p id="opening-text"></p>
+            <div class="actions">
+                <button class="button" id="retry" type="button" hidden>Try again</button>
+                <button class="button" id="copy" type="button" hidden>Copy link</button>
+                <a class="button plain" href="#top">Back to home</a>
+            </div>
+        </div>
     </div>
 
     <script>
-        // The welcome page stays visible until the app underneath is really
-        // there, so nobody is left looking at an empty page.
-        const landing = document.getElementById('landing-content');
-        const loginButton = document.getElementById('login-button');
-        const statusText = document.getElementById('status');
-        const copyButton = document.getElementById('copy-button');
-        let wanted = false;   // the visitor asked to open the app
-        let failed = false;   // the app could not be loaded
-        let opened = false;
+        // The home page is plain HTML, so it appears at once on any phone. The app
+        // (login, lessons, booking, materials) is large and is loaded only when needed.
+        // Addresses like #/login or #/materials open a screen of the app; the app reads
+        // the same address (see App.kt) to know which screen to show.
+        const $ = (id) => document.getElementById(id);
+        const box = $('compose-receiver'), home = $('home'), opening = $('opening');
+        let wanted = false;    // the visitor is on an app address
+        let loading = false;   // webApp.js was requested
+        let failed = false;    // the app could not be loaded
         let wantedAt = 0;
+        let homeScroll = 0;
 
         // The app needs two newer browser features (WasmGC and exceptions).
         // Some older phones and browsers inside mail apps do not have them.
-        function browserSupported() {
+        const supported = (() => {
             try {
                 return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,95,1,120,0]))
                     && WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,4,1,96,0,0,3,2,1,0,10,8,1,6,0,6,64,25,11,11]));
-            } catch (e) {
-                return false;
-            }
-        }
-        const supported = browserSupported();
+            } catch (e) { return false; }
+        })();
 
-        function appReady() {
-            const box = document.getElementById('compose-receiver');
-            return !!(box.querySelector('canvas') || (box.shadowRoot && box.shadowRoot.querySelector('canvas')));
-        }
+        const isAppAddress = () => location.hash.startsWith('#/');
+        const isLogout = () => location.hash === '#/logout';
+        const appReady = () => !!(box.querySelector('canvas') || (box.shadowRoot && box.shadowRoot.querySelector('canvas')));
 
-        function show(buttonText, busy, message, offerCopy) {
-            loginButton.textContent = buttonText;
-            loginButton.disabled = busy;
-            statusText.textContent = message;
-            statusText.hidden = !message;
-            if (offerCopy && copyButton.hidden) {
-                copyButton.hidden = false;
-                copyButton.scrollIntoView({ block: 'end' });
-            }
-            copyButton.hidden = !offerCopy;
-        }
-
-        function update() {
-            if (!wanted || opened) return;
-            if (appReady()) {
-                opened = true;
-                landing.style.opacity = '0';
-                setTimeout(() => {
-                    landing.style.display = 'none';
-                    document.body.style.overflow = 'hidden';
-                }, 400);
-            } else if (!supported) {
-                show('LOG IN →', false, 'This browser cannot open Zeituna. Please copy the link and open it in an up-to-date Chrome or Safari. On an iPhone you need iOS 18.2 or newer.', true);
-            } else if (failed) {
-                show('TRY AGAIN', false, 'Zeituna could not be loaded. Check your internet connection and try again, or open the link in Chrome or Safari.', true);
-            } else {
-                const slow = Date.now() - wantedAt > 20000;
-                show('OPENING…', true, slow
-                    ? 'This is taking longer than usual. Please keep this page open, or open the link in Chrome or Safari.'
-                    : 'The first time can take a little while.', slow);
-                setTimeout(update, 200);
-            }
-        }
-
-        function startApp() {
-            if (failed && wanted && supported) {
-                window.location.reload();
-                return;
-            }
-            wanted = true;
-            wantedAt = Date.now();
-            update();
+        function loadApp() {
+            if (loading || !supported) return;
+            loading = true;
+            const script = document.createElement('script');
+            script.src = 'webApp.js';
+            script.onerror = appFailed;
+            document.body.appendChild(script);
         }
 
         function appFailed() {
-            if (!appReady()) {
-                failed = true;
-                update();
-            }
+            if (loading && !appReady()) { failed = true; update(); }
         }
         window.addEventListener('error', appFailed);
         window.addEventListener('unhandledrejection', appFailed);
 
-        function copyLink() {
-            const link = 'https://zeitun-a.com';
-            const done = () => { copyButton.textContent = 'Link copied'; };
-            const byHand = () => { copyButton.textContent = link; };
-            try {
-                navigator.clipboard.writeText(link).then(done, byHand);
-            } catch (e) {
-                byHand();
+        function message(title, text, options) {
+            $('opening-title').textContent = title;
+            $('opening-text').textContent = text;
+            $('retry').hidden = !options.retry;
+            $('copy').hidden = !options.copy;
+            opening.classList.toggle('busy', !!options.busy);
+            opening.hidden = false;
+        }
+
+        function update() {
+            if (!wanted) return;
+            if (!supported) {
+                message('This browser cannot open Zeituna', 'Please copy the link and open it in an up-to-date Chrome or Safari. On an iPhone you need iOS 18.2 or newer.', { copy: true });
+            } else if (failed) {
+                message('Zeituna could not be loaded', 'Check your internet connection and try again, or open the link in Chrome or Safari.', { retry: true, copy: true });
+            } else if (!appReady() || isLogout()) {
+                const slow = Date.now() - wantedAt > 20000;
+                message(isLogout() ? 'Logging out…' : 'Opening Zeituna…', slow
+                    ? 'This is taking longer than usual. Please keep this page open, or open the link in Chrome or Safari.'
+                    : isLogout() ? '' : 'The first time can take a little while.', { busy: true, copy: slow });
+                setTimeout(update, 200);
+            } else {
+                opening.hidden = true;
+                if (!home.hidden) homeScroll = window.scrollY;
+                home.hidden = true;
+                box.inert = false;
+                document.body.classList.add('app-open');
             }
         }
 
-        // Open the app right away when returning from PayPal
-        if (window.location.search.includes('payment=success')) {
-            startApp();
+        function openApp() {
+            if (!wanted) wantedAt = Date.now();
+            wanted = true;
+            $('profile').open = false;
+            loadApp();
+            update();
+        }
+
+        function closeApp() {
+            $('profile').open = false;
+            if (!wanted) return;
+            wanted = false;
+            const wasHidden = home.hidden;
+            opening.hidden = true;
+            home.hidden = false;
+            box.inert = true;
+            document.body.classList.remove('app-open');
+            if (wasHidden) {
+                const section = location.hash.length > 1 && $(location.hash.slice(1));
+                if (section) section.scrollIntoView();
+                else window.scrollTo({ top: homeScroll, behavior: 'instant' });
+            }
+        }
+
+        function followAddress() {
+            if (isAppAddress()) openApp(); else closeApp();
+        }
+        window.addEventListener('hashchange', followAddress);
+
+        // ---------- Called by the app (see PlatformUtils.kt) ----------
+        window.zeitunaShowHome = () => {
+            if (location.hash || location.search) history.pushState(null, '', location.pathname);
+            homeScroll = 0;
+            closeApp();
+        };
+        window.zeitunaSignedIn = (signedIn, name) => {
+            try {
+                if (signedIn) localStorage.setItem('zeituna_name', name); else localStorage.removeItem('zeituna_name');
+            } catch (e) {}
+            showProfile(signedIn, name);
+        };
+
+        function showProfile(signedIn, name) {
+            const first = (name || '').trim().split(/\s+/)[0];
+            $('login-link').hidden = signedIn;
+            $('profile').hidden = !signedIn;
+            $('profile-name').textContent = first || 'Profile';
+            $('profile-initial').textContent = (Array.from(first)[0] || 'Z').toUpperCase();
+            $('materials-link').textContent = signedIn ? 'Open the materials' : 'Log in to see the materials';
+        }
+
+        // Someone who logged in earlier sees their profile before the app has loaded.
+        function rememberedLogin() {
+            try {
+                const name = localStorage.getItem('zeituna_name');
+                if (name !== null) return { name };
+                for (let i = 0; i < localStorage.length; i++) {
+                    if ((localStorage.getItem(localStorage.key(i)) || '').includes('refresh_token')) return { name: '' };
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        $('retry').onclick = () => location.reload();
+        $('copy').onclick = () => {
+            const link = 'https://zeitun-a.com';
+            const byHand = () => { $('copy').textContent = link; };
+            try {
+                navigator.clipboard.writeText(link).then(() => { $('copy').textContent = 'Link copied'; }, byHand);
+            } catch (e) { byHand(); }
+        };
+        document.addEventListener('click', (e) => {
+            if (!$('profile').contains(e.target)) $('profile').open = false;
+        });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('profile').open = false; });
+        // Start loading as soon as someone is about to open the app.
+        document.querySelectorAll('a[href^="#/"]').forEach((a) => {
+            a.addEventListener('pointerenter', loadApp);
+            a.addEventListener('focus', loadApp);
+        });
+
+        const login = rememberedLogin();
+        if (login) showProfile(true, login.name);
+
+        if (location.search.includes('payment=success')) {
+            openApp();                       // returning from PayPal: the app finishes the booking
+        } else if (isAppAddress()) {
+            openApp();
+        } else if (login || /access_token=|[?&]code=/.test(location.href)) {
+            // Logged in, or coming from a login or confirmation link: load quietly behind the home page.
+            if (document.readyState === 'complete') loadApp(); else window.addEventListener('load', loadApp);
         }
     </script>
-
-    <!-- Load the application logic once -->
-    <script src="webApp.js" onerror="appFailed()"></script>
 </body>
 </html>

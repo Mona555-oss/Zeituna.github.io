@@ -46,6 +46,13 @@ actual fun platformGetTimeZoneId(): String {
     return NSTimeZone.localTimeZone.name
 }
 
+// The home page only exists on the website.
+actual fun platformShowHome() {}
+
+actual fun platformSetSignedIn(signedIn: Boolean, name: String) {}
+
+actual fun platformOnAddressChange(onChange: () -> Unit) {}
+
 @OptIn(ExperimentalForeignApi::class)
 private fun ByteArray.toNSData(): NSData = memScoped {
     NSData.dataWithBytes(refTo(0), size.toULong())

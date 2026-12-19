@@ -6,6 +6,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,7 +21,8 @@ import com.alfleyla.zeituna.utils.PlatformVerticalScrollbar
 @Composable
 fun LoginScreen(
     viewModel: AuthViewModel,
-    onNavigateToRegister: () -> Unit
+    onNavigateToRegister: () -> Unit,
+    onNavigateHome: () -> Unit
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -34,7 +37,10 @@ fun LoginScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .align(Alignment.Center)
+                .fillMaxHeight()
+                .widthIn(max = 440.dp)
+                .fillMaxWidth()
                 .verticalScroll(scrollState)
                 .padding(16.dp),
             verticalArrangement = Arrangement.Center,
@@ -121,6 +127,12 @@ fun LoginScreen(
             }
         }
 
+        TextButton(onClick = onNavigateHome, modifier = Modifier.align(Alignment.TopStart).padding(8.dp)) {
+            Icon(Icons.Default.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("Home")
+        }
+
         PlatformVerticalScrollbar(
             modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
             scrollState = scrollState
@@ -181,7 +193,8 @@ fun LoginScreen(
 @Composable
 fun RegisterScreen(
     viewModel: AuthViewModel,
-    onNavigateToLogin: () -> Unit
+    onNavigateToLogin: () -> Unit,
+    onNavigateHome: () -> Unit
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -194,7 +207,10 @@ fun RegisterScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .align(Alignment.Center)
+                .fillMaxHeight()
+                .widthIn(max = 440.dp)
+                .fillMaxWidth()
                 .verticalScroll(scrollState)
                 .padding(16.dp),
             verticalArrangement = Arrangement.Center,
@@ -282,6 +298,12 @@ fun RegisterScreen(
             TextButton(onClick = onNavigateToLogin, enabled = !isLoading) {
                 Text("Already have an account? Login")
             }
+        }
+
+        TextButton(onClick = onNavigateHome, modifier = Modifier.align(Alignment.TopStart).padding(8.dp)) {
+            Icon(Icons.Default.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("Home")
         }
 
         PlatformVerticalScrollbar(

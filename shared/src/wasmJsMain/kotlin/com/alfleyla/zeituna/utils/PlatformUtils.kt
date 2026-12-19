@@ -112,6 +112,19 @@ actual fun platformGetTimeZoneId(): String {
     }
 }
 
+// Both functions are defined in index.html.
+private fun showHomeJS(): Unit = js("{ if (window.zeitunaShowHome) window.zeitunaShowHome(); }")
+private fun setSignedInJS(signedIn: Boolean, name: String): Unit =
+    js("{ if (window.zeitunaSignedIn) window.zeitunaSignedIn(signedIn, name); }")
+
+actual fun platformShowHome() = showHomeJS()
+
+actual fun platformSetSignedIn(signedIn: Boolean, name: String) = setSignedInJS(signedIn, name)
+
+actual fun platformOnAddressChange(onChange: () -> Unit) {
+    window.addEventListener("hashchange", { onChange() })
+}
+
 actual fun platformPickFile(allowedExtensions: List<String>, onResult: (ByteArray?, String?) -> Unit) {
     val input = document.createElement("input") as HTMLInputElement
     input.type = "file"

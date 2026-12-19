@@ -31,6 +31,7 @@ import com.alfleyla.zeituna.utils.platformPickFile
 fun TeacherDashboardScreen(
     viewModel: ProfileViewModel,
     onLogout: () -> Unit,
+    onNavigateHome: () -> Unit,
     onPackageClick: (com.alfleyla.zeituna.data.models.Booking) -> Unit,
     onNavigateToMaterials: () -> Unit,
     onNavigateToAccount: () -> Unit,
@@ -67,6 +68,16 @@ fun TeacherDashboardScreen(
                         ) {
                             DropdownMenuItem(onClick = {
                                 showMenu = false
+                                onNavigateHome()
+                            }) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Home, contentDescription = null, tint = TurquoisePrimary)
+                                    Spacer(Modifier.width(12.dp))
+                                    Text("Home")
+                                }
+                            }
+                            DropdownMenuItem(onClick = {
+                                showMenu = false
                                 onNavigateToAvailability()
                             }) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -100,8 +111,7 @@ fun TeacherDashboardScreen(
                 },
                 actions = {
                     TextButton(onClick = {
-                        viewModel.logout()
-                        onLogout()
+                                                onLogout()
                     }) {
                         Icon(Icons.Default.ExitToApp, contentDescription = "Logout", tint = Color.White)
                         @Suppress("Deprecation")
