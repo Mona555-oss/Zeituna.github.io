@@ -70,6 +70,14 @@ private sealed interface MaterialsPage {
         override val title = "Choose the right form"
         override val parent = VerbDetails(verb)
     }
+    data object Balloons : MaterialsPage {
+        override val title = "Pop the balloons"
+        override val parent = Verbs
+    }
+    data object DragVerb : MaterialsPage {
+        override val title = "Complete the sentence"
+        override val parent = Verbs
+    }
     data object VerbPairs : MaterialsPage {
         override val title = "Find the pairs"
         override val parent = Verbs
@@ -139,6 +147,8 @@ fun MaterialsScreen(
                                 done = done,
                                 onKind = { arabicKind = it },
                                 onVerb = { page = MaterialsPage.VerbDetails(it) },
+                                onBalloons = { page = MaterialsPage.Balloons },
+                                onDrag = { page = MaterialsPage.DragVerb },
                                 onMatch = { page = MaterialsPage.VerbPairs },
                                 onMixed = { page = MaterialsPage.MixedVerbs }
                             )
@@ -156,6 +166,8 @@ fun MaterialsScreen(
                                 onFinished = { viewModel.setPracticeDone(current.verb.practiceId(arabicKind), true) },
                                 onBack = { page = current.parent }
                             )
+                            MaterialsPage.Balloons -> BalloonGame(arabicKind, width) { page = MaterialsPage.Verbs }
+                            MaterialsPage.DragVerb -> DragVerbGame(arabicKind) { page = MaterialsPage.Verbs }
                             MaterialsPage.VerbPairs -> VerbMatchGame(arabicKind) { page = MaterialsPage.Verbs }
                             MaterialsPage.MixedVerbs -> MixedVerbsGame(arabicKind) { page = MaterialsPage.Verbs }
                             MaterialsPage.Media -> {}

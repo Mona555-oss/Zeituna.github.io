@@ -26,7 +26,7 @@ import com.alfleyla.zeituna.ui.SoftText
 
 private const val BACK_TO_LESSON = "Back to the lesson"
 
-private val RightFill = Color(0xFFE3ECD2)
+internal val RightFill = Color(0xFFE3ECD2)
 private val WrongFill = Color(0xFFF8E1DC)
 private val WrongText = Color(0xFF8E2F20)
 
@@ -57,7 +57,7 @@ private fun AnswerCard(
 }
 
 @Composable
-private fun Feedback(text: String, right: Boolean) {
+internal fun Feedback(text: String, right: Boolean) {
     Text(
         text = text,
         fontSize = 16.sp,
@@ -82,7 +82,7 @@ fun GameButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Progress(done: Int, total: Int) {
+internal fun Progress(done: Int, total: Int) {
     LinearProgressIndicator(
         progress = if (total == 0) 0f else done.toFloat() / total,
         color = TurquoisePrimary,
@@ -92,7 +92,7 @@ private fun Progress(done: Int, total: Int) {
 }
 
 @Composable
-private fun GameFinished(backLabel: String, onAgain: () -> Unit, onBack: () -> Unit) {
+internal fun GameFinished(backLabel: String, onAgain: () -> Unit, onBack: () -> Unit) {
     Card(elevation = 2.dp, shape = CardShape, border = CardBorder, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             ArabicText("برافو!", 40)

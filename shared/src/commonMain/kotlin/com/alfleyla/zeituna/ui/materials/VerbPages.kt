@@ -30,7 +30,7 @@ import com.alfleyla.zeituna.ui.CardShape
 import com.alfleyla.zeituna.ui.SectionTitle
 import com.alfleyla.zeituna.ui.SoftText
 
-private const val BACK_TO_VERBS = "Back to the verbs"
+internal const val BACK_TO_VERBS = "Back to the verbs"
 
 @Composable
 private fun KindSwitch(kind: ArabicKind, onKind: (ArabicKind) -> Unit) {
@@ -70,6 +70,8 @@ fun VerbTrainerPage(
     done: Set<String>,
     onKind: (ArabicKind) -> Unit,
     onVerb: (Verb) -> Unit,
+    onBalloons: () -> Unit,
+    onDrag: () -> Unit,
     onMatch: () -> Unit,
     onMixed: () -> Unit
 ) {
@@ -80,6 +82,8 @@ fun VerbTrainerPage(
 
     SectionTitle("Games")
     val games = listOf(
+        Triple("Pop the balloons", "What is Zeituna doing? Pop the right word.", onBalloons),
+        Triple("Complete the sentence", "Drag the missing verb into its place.", onDrag),
         Triple("Find the pairs", "Match six verbs with their meaning.", onMatch),
         Triple("Choose the right form", "Ten questions about all the verbs.", onMixed)
     )
@@ -98,7 +102,8 @@ fun VerbTrainerPage(
         val name = verb.table(kind).name
         Card(elevation = 2.dp, shape = CardShape, border = CardBorder, modifier = modifier.clickable { onVerb(verb) }) {
             Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
+                VerbPicture(verb, 60.dp)
+                Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(verb.meaning, fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
                     SoundText(name.sound)
                     if (verb.practiceId(kind) in done) DoneMark("Practised")
@@ -131,11 +136,14 @@ fun VerbPage(
     Spacer(Modifier.height(18.dp))
 
     Card(elevation = 2.dp, shape = CardShape, border = CardBorder, modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text("Example in the present", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = SoftText)
-            ArabicText(table.example.arabic, 24, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
-            SoundText(table.example.sound)
-            Text(table.example.english, fontSize = 15.sp, lineHeight = 21.sp, color = TurquoiseDark)
+        Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            VerbPicture(verb, if (width >= 600.dp) 170.dp else 112.dp)
+            Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
+                Text("Example in the present", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = SoftText)
+                ArabicText(table.example.arabic, 24, modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp))
+                SoundText(table.example.sound)
+                Text(table.example.english, fontSize = 15.sp, lineHeight = 21.sp, color = TurquoiseDark)
+            }
         }
     }
     Spacer(Modifier.height(14.dp))
