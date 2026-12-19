@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#F0F0DA">
-    <meta name="description" content="Online Egyptian Arabic and Modern Standard Arabic lessons, built around real conversation.">
-    <title>Zeituna — Online Arabic lessons</title>
+    <meta name="description" content="Online Arabic, Spanish and English lessons, built around real conversation.">
+    <title>Zeituna — Online language lessons</title>
     <link rel="icon" type="image/png" href="olive.png">
 
     <style>
@@ -44,7 +44,7 @@
             outline-offset: 3px;
         }
 
-        h1, h2, h3 { line-height: 1.15; text-wrap: balance; letter-spacing: -0.015em; }
+        h1, h2, h3, h4 { line-height: 1.15; text-wrap: balance; letter-spacing: -0.015em; }
 
         /* The app (login, lessons, materials) sits behind the home page. */
         /* 100vw: the same width with and without the home page scrollbar. */
@@ -176,14 +176,26 @@
             margin-top: 28px;
         }
 
+        /* ---------- The word olive in three languages ---------- */
+        .story { background: var(--olive-dark); color: #E9EAD3; padding: clamp(44px, 6vw, 72px) 0; }
+        .story .wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(28px, 7vw, 96px); align-items: center; }
+        .words { display: grid; justify-items: center; font-weight: 700; line-height: 1.35; font-size: clamp(30px, 3.6vw, 42px); }
+        .words span:nth-child(1) { color: #C9D15A; font-size: 1.15em; }
+        .words span:nth-child(2) { color: #E0DDAA; }
+        .words span:nth-child(3) { color: #fff; }
+        .story i { white-space: nowrap; }
+        .story h2 { color: #fff; font-size: clamp(24px, 2.8vw, 32px); font-weight: 800; }
+        .story p:not(.words) { margin-top: 12px; max-width: 36em; font-size: 18px; }
+
         /* ---------- Courses ---------- */
+        .language { margin-top: 44px; font-size: 26px; font-weight: 800; color: var(--olive); }
         .section { padding: clamp(56px, 8vw, 96px) 0; }
         .section h2 { font-size: clamp(28px, 3.6vw, 40px); font-weight: 800; color: var(--olive-dark); }
         .lead { margin-top: 12px; max-width: 38em; color: var(--soft); }
 
         .courses {
             list-style: none;
-            margin-top: 40px;
+            margin-top: 18px;
             display: grid;
             grid-template-columns: repeat(2, 1fr);
             column-gap: clamp(28px, 6vw, 72px);
@@ -206,24 +218,27 @@
             line-height: 1.5;
             margin-bottom: 18px;
         }
-        .courses h3 { font-size: 23px; font-weight: 750; color: var(--ink); }
+        .courses h4 { font-size: 23px; font-weight: 750; color: var(--ink); }
         .level { margin-top: 4px; color: var(--coffee); font-weight: 600; font-size: 16px; }
         .courses p.about { margin: 10px 0 18px; color: var(--soft); max-width: 34em; }
         .courses a { margin-top: auto; font-weight: 700; padding: 6px 0; text-underline-offset: 4px; }
 
         /* ---------- Materials ---------- */
-        .materials { background: var(--olive-dark); color: #F4F3E2; }
+        .materials { position: relative; background: var(--sky); padding-bottom: 0; overflow: hidden; }
+        .materials::after { content: ""; position: absolute; inset: auto 0 0 0; height: 46px; background: var(--ground); }
         .materials .wrap {
+            position: relative;
+            z-index: 1;
             display: grid;
-            grid-template-columns: 1fr auto;
-            gap: clamp(24px, 6vw, 80px);
-            align-items: center;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+            gap: clamp(20px, 4vw, 56px);
+            align-items: end;
         }
-        .materials h2 { color: #fff; }
-        .materials p { margin: 14px 0 26px; max-width: 34em; color: #E2E3CB; }
-        .materials img { width: clamp(150px, 24vw, 270px); height: auto; display: block; }
-        .materials .button { background: #F0F0DA; border-color: #F0F0DA; color: var(--olive-dark); }
-        .materials .button:hover { background: #fff; border-color: #fff; }
+        .materials .text { align-self: center; padding-bottom: 88px; }
+        .materials p { margin: 14px 0 26px; max-width: 30em; }
+        .scene { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 14px; }
+        .scene img { width: 40%; height: auto; margin-right: -3%; position: relative; z-index: 1; }
+        .scene svg { width: 66%; height: auto; margin-bottom: 10px; }
 
         footer { padding: 32px 0 40px; font-size: 15px; color: var(--soft); }
         footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 26px; }
@@ -258,10 +273,12 @@
             .hero .wrap { grid-template-columns: minmax(0, 1fr); justify-items: center; }
             .hero-text { padding: 36px 0 0; width: 100%; }
             .hero img { margin-top: 8px; }
-            .courses { grid-template-columns: 1fr; margin-top: 28px; }
+            .courses { grid-template-columns: 1fr; }
             .courses li { padding: 26px 0; }
-            .materials .wrap { grid-template-columns: 1fr; }
-            .materials img { order: -1; }
+            .story .wrap { grid-template-columns: minmax(0, 1fr); }
+            .words { justify-items: start; }
+            .materials .wrap { grid-template-columns: minmax(0, 1fr); }
+            .materials .text { padding-bottom: 0; }
         }
 
         @media (max-width: 420px) {
@@ -305,8 +322,8 @@
             <section class="hero">
                 <div class="wrap">
                     <div class="hero-text">
-                        <h1>Learn Arabic by talking</h1>
-                        <p>Online lessons in Egyptian Arabic and Modern Standard Arabic, at your level and at a time that suits you.</p>
+                        <h1>Learn languages by talking</h1>
+                        <p>Online lessons in Arabic, Spanish and English, at your level and at a time that suits you.</p>
                         <div class="actions">
                             <a class="button" href="#/book">Book a lesson</a>
                             <a class="button plain" href="#courses">See the courses</a>
@@ -316,40 +333,69 @@
                 </div>
             </section>
 
+            <section class="story" aria-labelledby="story-title">
+                <div class="wrap">
+                    <p class="words">
+                        <span lang="ar" dir="rtl">زيتونة</span>
+                        <span lang="es">aceituna</span>
+                        <span lang="en">olive</span>
+                    </p>
+                    <div>
+                        <h2 id="story-title">Why Zeituna?</h2>
+                        <p>Zeituna means olive in Arabic. Olive trees grow all over the Arab world and Spain, and so does the word: the Spanish <i lang="es">aceituna</i> comes from the Arabic <i lang="ar-Latn">az-zaytuna</i>. Something so small already connects two worlds. A conversation can do the same.</p>
+                    </div>
+                </div>
+            </section>
+
             <section class="section" id="courses">
                 <div class="wrap">
                     <h2>Courses</h2>
                     <p class="lead">Start from zero or pick up where you left off. Every lesson is online with your teacher.</p>
 
                     <!-- To change a course, edit its text here. Prices and packages come from Supabase after login. -->
+                    <h3 class="language">Arabic</h3>
                     <ul class="courses">
                         <li>
                             <span class="bubble" lang="arz" dir="rtl">إزيّك؟</span>
-                            <h3>Egyptian Arabic</h3>
+                            <h4>Egyptian Arabic</h4>
                             <p class="level">For beginners and improvers</p>
                             <p class="about">The Arabic people speak in Egypt every day. You learn with a structured method that mixes textbooks, role-play, word games and conversation.</p>
                             <a href="#/book">Book Egyptian Arabic</a>
                         </li>
                         <li>
                             <span class="bubble" lang="ar" dir="rtl">كيف حالك؟</span>
-                            <h3>Modern Standard Arabic (Fusha)</h3>
+                            <h4>Modern Standard Arabic (Fusha)</h4>
                             <p class="level">All levels</p>
                             <p class="about">The Arabic of books, newspapers and TV news. You practise reading, writing, speaking and listening, and can bring a book you like.</p>
                             <a href="#/book">Book Modern Standard Arabic</a>
                         </li>
                         <li>
                             <span class="bubble" lang="arz" dir="rtl">يلا نتكلم!</span>
-                            <h3>Conversation practice</h3>
+                            <h4>Conversation practice</h4>
                             <p class="level">From B1, in Egyptian or Standard Arabic</p>
                             <p class="about">Get fluent by speaking about things you care about: news, travel, history, films or everyday life. You can choose the topic.</p>
                             <a href="#/book">Book conversation practice</a>
                         </li>
                         <li>
                             <span class="bubble" lang="arz" dir="rtl">يلا نبدأ!</span>
-                            <h3>Intensive summer course</h3>
+                            <h4>Intensive summer course</h4>
                             <p class="level">A1 to B2, in August only</p>
                             <p class="about">About six hours a week in Egyptian or Standard Arabic, with a test at the end so you can see how far you have come.</p>
                             <a href="#/book">Book the summer course</a>
+                        </li>
+                    </ul>
+
+                    <h3 class="language">Spanish and English</h3>
+                    <ul class="courses">
+                        <li>
+                            <span class="bubble" lang="es">¿Qué tal?</span>
+                            <h4>Spanish</h4>
+                            <p class="level">Coming soon</p>
+                        </li>
+                        <li>
+                            <span class="bubble" lang="en">How are you?</span>
+                            <h4>English</h4>
+                            <p class="level">Coming soon</p>
                         </li>
                     </ul>
                 </div>
@@ -357,12 +403,48 @@
 
             <section class="section materials" id="materials">
                 <div class="wrap">
-                    <div>
+                    <div class="text">
                         <h2>Learning materials</h2>
                         <p>Watch a short video and answer three questions about it. Get them right and you earn a discount on a course.</p>
                         <a class="button" id="materials-link" href="#/materials">Log in to see the materials</a>
                     </div>
-                    <img src="olive.png" width="270" height="270" alt="" loading="lazy">
+                    <div class="scene" aria-hidden="true">
+                        <img src="olive.png" width="270" height="270" alt="" loading="lazy">
+                        <!-- A video and three questions, one for each language -->
+                        <svg viewBox="0 0 440 380" font-family="Segoe UI, system-ui, sans-serif" font-weight="700" text-anchor="middle">
+                            <g fill="#CBC9BC" stroke="#B4B2A4" stroke-width="1.5">
+                                <path d="M52 62C48 30 84 16 112 24c28-12 62 4 58 36 4 30-30 42-56 34-26 10-60 0-62-32Z"/>
+                                <path d="M176 44C174 12 212 4 236 12c28-12 58 6 54 34 4 30-30 40-54 32-28 10-58-2-60-34Z"/>
+                                <path d="M296 66C292 34 326 20 352 28c30-10 60 6 56 36 2 30-30 42-56 34-28 8-54-2-56-32Z"/>
+                            </g>
+                            <g fill="#2A2F1E" font-size="42">
+                                <text x="112" y="74">؟</text>
+                                <text x="234" y="58">¿?</text>
+                                <text x="352" y="78">?</text>
+                            </g>
+                            <path d="M112 366l20-40h176l20 40Z" fill="#5B3F35"/>
+                            <rect x="40" y="124" width="360" height="212" rx="20" fill="#3B4A20"/>
+                            <rect x="54" y="138" width="332" height="184" rx="10" fill="#FFFEF8"/>
+                            <path d="M54 268c60-22 120-14 180-4s110 4 152-12v60a10 10 0 0 1-10 10H64a10 10 0 0 1-10-10Z" fill="#E0DDAA"/>
+                            <g fill="none" stroke="#5B3F35" stroke-linecap="round">
+                                <path d="M322 268c2-28-4-44 6-72" stroke-width="7"/>
+                                <path d="M323 232c-14-8-20-18-22-32M326 218c12-6 18-14 22-28" stroke-width="4"/>
+                            </g>
+                            <g fill="#7C8F3F">
+                                <ellipse cx="298" cy="194" rx="7" ry="15" transform="rotate(-24 298 194)"/>
+                                <ellipse cx="312" cy="206" rx="6" ry="13" transform="rotate(30 312 206)"/>
+                                <ellipse cx="330" cy="186" rx="7" ry="15"/>
+                                <ellipse cx="350" cy="184" rx="7" ry="15" transform="rotate(26 350 184)"/>
+                                <ellipse cx="342" cy="208" rx="6" ry="13" transform="rotate(62 342 208)"/>
+                            </g>
+                            <g fill="#A3A81C"><circle cx="304" cy="216" r="6"/><circle cx="340" cy="222" r="6"/></g>
+                            <circle cx="184" cy="222" r="42" fill="#556B2F"/>
+                            <path d="M171 200v44l38-22Z" fill="#fff"/>
+                            <rect x="74" y="298" width="292" height="8" rx="4" fill="#C9C68F"/>
+                            <rect x="74" y="298" width="112" height="8" rx="4" fill="#556B2F"/>
+                            <circle cx="186" cy="302" r="9" fill="#556B2F"/>
+                        </svg>
+                    </div>
                 </div>
             </section>
         </main>
