@@ -99,13 +99,13 @@ val a1Verbs = listOf(
             name = VerbForm("يكتب", "yiktib"),
             present = forms("بكتب" to "baktib", "بتكتب" to "bitiktib", "بتكتبي" to "bitiktibi", "بيكتب" to "biyiktib", "بتكتب" to "bitiktib", "بنكتب" to "biniktib"),
             past = forms("كتبت" to "katabt", "كتبت" to "katabt", "كتبتي" to "katabti", "كتب" to "katab", "كَتَبِت" to "katabit", "كتبنا" to "katabna"),
-            example = Phrase("كتبت رسالة لصاحبتي.", "katabt risaala l-saḥbiti.", "I wrote a message to my friend.")
+            example = Phrase("بكتب رسالة لصاحبتي.", "baktib risaala l-saḥbiti.", "I am writing a message to my friend.")
         ),
         fusha = VerbTable(
             name = VerbForm("يَكْتُبُ", "yaktubu"),
             present = forms("أَكْتُبُ" to "aktubu", "تَكْتُبُ" to "taktubu", "تَكْتُبِينَ" to "taktubiina", "يَكْتُبُ" to "yaktubu", "تَكْتُبُ" to "taktubu", "نَكْتُبُ" to "naktubu"),
             past = forms("كَتَبْتُ" to "katabtu", "كَتَبْتَ" to "katabta", "كَتَبْتِ" to "katabti", "كَتَبَ" to "kataba", "كَتَبَتْ" to "katabat", "كَتَبْنَا" to "katabna"),
-            example = Phrase("كَتَبْتُ رِسَالَةً إِلَى صَدِيقَتِي.", "katabtu risaalatan ila sadiiqati.", "I wrote a letter to my friend.")
+            example = Phrase("أَكْتُبُ رِسَالَةً إِلَى صَدِيقَتِي.", "aktubu risaalatan ila sadiiqati.", "I am writing a letter to my friend.")
         )
     ),
     Verb(
@@ -133,13 +133,13 @@ val a1Verbs = listOf(
             name = VerbForm("ياكل", "yaakul"),
             present = forms("باكل" to "baakul", "بتاكل" to "btaakul", "بتاكلي" to "btaakli", "بياكل" to "byaakul", "بتاكل" to "btaakul", "بناكل" to "bnaakul"),
             past = forms("كلت" to "kalt", "كلت" to "kalt", "كلتي" to "kalti", "كل" to "kal", "كَلِت" to "kalit", "كلنا" to "kalna"),
-            example = Phrase("كلت سمك امبارح.", "kalt samak imbaariḥ.", "I ate fish yesterday.")
+            example = Phrase("باكل سمك كل أسبوع.", "baakul samak kull usbuuʿ.", "I eat fish every week.")
         ),
         fusha = VerbTable(
             name = VerbForm("يَأْكُلُ", "ya’kulu"),
             present = forms("آكُلُ" to "aakulu", "تَأْكُلُ" to "ta’kulu", "تَأْكُلِينَ" to "ta’kuliina", "يَأْكُلُ" to "ya’kulu", "تَأْكُلُ" to "ta’kulu", "نَأْكُلُ" to "na’kulu"),
             past = forms("أَكَلْتُ" to "akaltu", "أَكَلْتَ" to "akalta", "أَكَلْتِ" to "akalti", "أَكَلَ" to "akala", "أَكَلَتْ" to "akalat", "أَكَلْنَا" to "akalna"),
-            example = Phrase("أَكَلْتُ السَّمَكَ أَمْسِ.", "akaltu s-samaka amsi.", "I ate fish yesterday.")
+            example = Phrase("آكُلُ السَّمَكَ كُلَّ أُسْبُوعٍ.", "aakulu s-samaka kulla usbuuʿ.", "I eat fish every week.")
         )
     ),
     Verb(
@@ -173,7 +173,7 @@ val a1Verbs = listOf(
             name = VerbForm("يَأْخُذُ", "ya’khudhu"),
             present = forms("آخُذُ" to "aakhudhu", "تَأْخُذُ" to "ta’khudhu", "تَأْخُذِينَ" to "ta’khudhiina", "يَأْخُذُ" to "ya’khudhu", "تَأْخُذُ" to "ta’khudhu", "نَأْخُذُ" to "na’khudhu"),
             past = forms("أَخَذْتُ" to "akhadhtu", "أَخَذْتَ" to "akhadhta", "أَخَذْتِ" to "akhadhti", "أَخَذَ" to "akhadha", "أَخَذَتْ" to "akhadhat", "أَخَذْنَا" to "akhadhna"),
-            example = Phrase("أَخَذْتُ الكِتَابَ.", "akhadhtu l-kitaab.", "I took the book.")
+            example = Phrase("آخُذُ الكِتَابَ مَعِي.", "aakhudhu l-kitaaba maʿi.", "I take the book with me.")
         )
     ),
     Verb(
@@ -184,13 +184,13 @@ val a1Verbs = listOf(
             name = VerbForm("يخرج", "yukhrug"),
             present = forms("بخرج" to "bakhrug", "بتخرج" to "bitukhrug", "بتخرجي" to "bitukhrugi", "بيخرج" to "biyukhrug", "بتخرج" to "bitukhrug", "بنخرج" to "binukhrug"),
             past = forms("خرجت" to "kharagt", "خرجت" to "kharagt", "خرجتي" to "kharagti", "خرج" to "kharag", "خَرَجِت" to "kharagit", "خرجنا" to "kharagna"),
-            example = Phrase("خرجت مع صحابي.", "kharagt maʿa suḥaabi.", "I went out with my friends.")
+            example = Phrase("بخرج مع صحابي.", "bakhrug maʿa suḥaabi.", "I go out with my friends.")
         ),
         fusha = VerbTable(
             name = VerbForm("يَخْرُجُ", "yakhruju"),
             present = forms("أَخْرُجُ" to "akhruju", "تَخْرُجُ" to "takhruju", "تَخْرُجِينَ" to "takhrujiina", "يَخْرُجُ" to "yakhruju", "تَخْرُجُ" to "takhruju", "نَخْرُجُ" to "nakhruju"),
             past = forms("خَرَجْتُ" to "kharajtu", "خَرَجْتَ" to "kharajta", "خَرَجْتِ" to "kharajti", "خَرَجَ" to "kharaja", "خَرَجَتْ" to "kharajat", "خَرَجْنَا" to "kharajna"),
-            example = Phrase("خَرَجْتُ مَعَ أَصْدِقَائِي.", "kharajtu maʿa asdiqaa’i.", "I went out with my friends.")
+            example = Phrase("أَخْرُجُ مَعَ أَصْدِقَائِي.", "akhruju maʿa asdiqaa’i.", "I go out with my friends.")
         )
     ),
     Verb(
@@ -218,13 +218,13 @@ val a1Verbs = listOf(
             name = VerbForm("يعمل", "yiʿmil"),
             present = forms("بعمل" to "baʿmil", "بتعمل" to "bitiʿmil", "بتعملي" to "bitiʿmili", "بيعمل" to "biyiʿmil", "بتعمل" to "bitiʿmil", "بنعمل" to "biniʿmil"),
             past = forms("عملت" to "ʿamalt", "عملت" to "ʿamalt", "عملتي" to "ʿamalti", "عمل" to "ʿamal", "عَمَلِت" to "ʿamalit", "عملنا" to "ʿamalna"),
-            example = Phrase("عملت الواجب.", "ʿamalt il-waagib.", "I did the homework.")
+            example = Phrase("بعمل الواجب.", "baʿmil il-waagib.", "I am doing the homework.")
         ),
         fusha = VerbTable(
             name = VerbForm("يَفْعَلُ", "yafʿalu"),
             present = forms("أَفْعَلُ" to "afʿalu", "تَفْعَلُ" to "tafʿalu", "تَفْعَلِينَ" to "tafʿaliina", "يَفْعَلُ" to "yafʿalu", "تَفْعَلُ" to "tafʿalu", "نَفْعَلُ" to "nafʿalu"),
             past = forms("فَعَلْتُ" to "faʿaltu", "فَعَلْتَ" to "faʿalta", "فَعَلْتِ" to "faʿalti", "فَعَلَ" to "faʿala", "فَعَلَتْ" to "faʿalat", "فَعَلْنَا" to "faʿalna"),
-            example = Phrase("مَاذَا فَعَلْتَ أَمْسِ؟", "maadha faʿalta amsi?", "What did you do yesterday?")
+            example = Phrase("مَاذَا تَفْعَلُ الآنَ؟", "maadha tafʿalu l-aan?", "What are you doing now?")
         )
     ),
     Verb(
