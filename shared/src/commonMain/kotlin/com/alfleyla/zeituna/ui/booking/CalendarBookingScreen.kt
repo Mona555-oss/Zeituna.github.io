@@ -454,14 +454,14 @@ fun DateSelectionCard(
 
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(7),
-                    modifier = Modifier.height(220.dp).padding(8.dp),
+                    modifier = Modifier.height(188.dp).padding(8.dp),
                     userScrollEnabled = false
                 ) {
                     items(dates) { date ->
                         val isSelected = date == selectedDate
                         Box(
                             modifier = Modifier
-                                .aspectRatio(1f)
+                                .height(56.dp)   // fixed, so the text fits however narrow the screen is
                                 .padding(2.dp)
                                 .background(
                                     color = if (isSelected) TurquoisePrimary else Color.Transparent,
@@ -474,17 +474,20 @@ fun DateSelectionCard(
                                 Text(
                                     text = date.dayOfWeek.name.take(3),
                                     fontSize = 10.sp,
+                                    lineHeight = 13.sp,
                                     color = if (isSelected) Color.White else Color.Gray
                                 )
                                 Text(
                                     text = date.dayOfMonth.toString(),
                                     fontSize = 14.sp,
+                                    lineHeight = 19.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isSelected) Color.White else Color.Black
                                 )
                                 Text(
                                     text = date.month.name.take(3),
                                     fontSize = 9.sp,
+                                    lineHeight = 12.sp,
                                     color = if (isSelected) Color.White else Color.Gray
                                 )
                             }
