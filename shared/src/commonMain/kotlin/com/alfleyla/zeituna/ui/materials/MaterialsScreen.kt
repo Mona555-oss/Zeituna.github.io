@@ -29,7 +29,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.alfleyla.zeituna.data.ArabicKind
 import com.alfleyla.zeituna.data.CourseLesson
+import com.alfleyla.zeituna.data.CourseLevel
 import com.alfleyla.zeituna.data.Verb
+import com.alfleyla.zeituna.data.courseLevel
+import com.alfleyla.zeituna.data.of
+import com.alfleyla.zeituna.data.suggestedKind
 import com.alfleyla.zeituna.data.models.PromoCode
 import com.alfleyla.zeituna.profile.ProfileViewModel
 import com.alfleyla.zeituna.theme.TurquoisePrimary
@@ -51,7 +55,7 @@ private sealed interface MaterialsPage {
         override val parent = null
     }
     data object Course : MaterialsPage {
-        override val title = "My course"
+        override val title = "My path"
         override val parent = Home
     }
     data object Media : MaterialsPage {
@@ -86,13 +90,15 @@ private sealed interface MaterialsPage {
         override val title = "Choose the right form"
         override val parent = Verbs
     }
-    data class Lesson(val lesson: CourseLesson) : MaterialsPage {
-        override val title = "Lesson ${lesson.number}"
+    data class Lessons(val kind: ArabicKind, val level: CourseLevel) : MaterialsPage {
+        override val title = "Lessons"
         override val parent = Course
     }
-    data class Game(val lesson: CourseLesson, val game: LessonGame) : MaterialsPage {
+    data class Lesson(val lesson: CourseLesson, override val parent: Lessons) : MaterialsPage {
+        override val title = "Lesson ${lesson.number}"
+    }
+    data class Game(val lesson: CourseLesson, val game: LessonGame, override val parent: Lesson) : MaterialsPage {
         override val title = game.title
-        override val parent = Lesson(lesson)
     }
 }
 
@@ -105,7 +111,10 @@ fun MaterialsScreen(
     val practiceDone by viewModel.practiceDone.collectAsState()
     val done = practiceDone + (profile?.solved_quizzes ?: emptyList())
     var page by remember { mutableStateOf<MaterialsPage>(MaterialsPage.Home) }
-    var arabicKind by remember { mutableStateOf(ArabicKind.Egyptian) }
+    val progress by viewModel.progress.collectAsState()
+    val activePackages by viewModel.activePackages.collectAsState()
+    var chosenKind by remember { mutableStateOf<ArabicKind?>(null) }
+    val arabicKind = chosenKind ?: suggestedKind(progress, activePackages)
 
     LaunchedEffect(Unit) {
         viewModel.fetchMaterials()
@@ -135,17 +144,29 @@ fun MaterialsScreen(
                         when (current) {
                             MaterialsPage.Home -> MaterialsHome(
                                 width = width,
-                                done = done,
+                                kind = arabicKind,
+                                level = progress.of(arabicKind)?.courseLevel() ?: CourseLevel.A1,
                                 onCourse = { page = MaterialsPage.Course },
                                 onMedia = { page = MaterialsPage.Media },
                                 onVerbs = { page = MaterialsPage.Verbs }
                             )
-                            MaterialsPage.Course -> CourseLessonsPage(done) { page = MaterialsPage.Lesson(it) }
+                            MaterialsPage.Course -> PathPage(
+                                kind = arabicKind,
+                                progress = progress.of(arabicKind),
+                                isTeacher = profile?.role == "teacher",
+                                done = done,
+                                width = width,
+                                onKind = { chosenKind = it },
+                                onLessons = { page = MaterialsPage.Lessons(arabicKind, it) }
+                            )
+                            is MaterialsPage.Lessons -> CourseLessonsPage(current.kind, current.level, done) {
+                                page = MaterialsPage.Lesson(it, current)
+                            }
                             MaterialsPage.Verbs -> VerbTrainerPage(
                                 width = width,
                                 kind = arabicKind,
                                 done = done,
-                                onKind = { arabicKind = it },
+                                onKind = { chosenKind = it },
                                 onVerb = { page = MaterialsPage.VerbDetails(it) },
                                 onBalloons = { page = MaterialsPage.Balloons },
                                 onDrag = { page = MaterialsPage.DragVerb },
@@ -157,7 +178,7 @@ fun MaterialsScreen(
                                 width = width,
                                 kind = arabicKind,
                                 done = done,
-                                onKind = { arabicKind = it },
+                                onKind = { chosenKind = it },
                                 onPractise = { page = MaterialsPage.PractiseVerb(current.verb) }
                             )
                             is MaterialsPage.PractiseVerb -> VerbPractice(
@@ -175,7 +196,7 @@ fun MaterialsScreen(
                                 lesson = current.lesson,
                                 width = width,
                                 done = done,
-                                onGame = { page = MaterialsPage.Game(current.lesson, it) },
+                                onGame = { page = MaterialsPage.Game(current.lesson, it, current) },
                                 onHomework = { task, isDone -> viewModel.setPracticeDone(task.id, isDone) }
                             )
                             is MaterialsPage.Game -> {

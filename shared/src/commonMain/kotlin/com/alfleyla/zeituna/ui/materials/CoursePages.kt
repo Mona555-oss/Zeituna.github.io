@@ -19,10 +19,12 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alfleyla.zeituna.data.ArabicKind
 import com.alfleyla.zeituna.data.CourseLesson
+import com.alfleyla.zeituna.data.CourseLevel
 import com.alfleyla.zeituna.data.HomeworkTask
 import com.alfleyla.zeituna.data.a1Verbs
-import com.alfleyla.zeituna.data.egyptianA1Lessons
+import com.alfleyla.zeituna.data.lessonsFor
 import com.alfleyla.zeituna.theme.TurquoiseDark
 import com.alfleyla.zeituna.theme.TurquoisePrimary
 import com.alfleyla.zeituna.theme.arabicFont
@@ -65,7 +67,7 @@ fun SoundText(text: String, center: Boolean = false) {
     )
 }
 
-private fun practiceLine(lessons: List<CourseLesson>, done: Set<String>): String {
+internal fun practiceLine(lessons: List<CourseLesson>, done: Set<String>): String {
     val all = lessons.flatMap { it.practiceIds }
     return "${all.count { it in done }} of ${all.size} activities done"
 }
@@ -74,7 +76,8 @@ private fun practiceLine(lessons: List<CourseLesson>, done: Set<String>): String
 @Composable
 fun MaterialsHome(
     width: Dp,
-    done: Set<String>,
+    kind: ArabicKind,
+    level: CourseLevel,
     onCourse: () -> Unit,
     onMedia: () -> Unit,
     onVerbs: () -> Unit
@@ -91,13 +94,13 @@ fun MaterialsHome(
     ) {
         Row(modifier = Modifier.padding(if (wide) 24.dp else 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("My course", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
+                Text("My path", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
                 Text(
-                    "Egyptian Arabic, level A1. Phrases, games and homework for every lesson.",
+                    "Your plan from A1 to C1: lessons, books and a test at the end of each level.",
                     fontSize = 16.sp, lineHeight = 23.sp, color = SoftText, modifier = Modifier.padding(top = 4.dp)
                 )
                 Text(
-                    practiceLine(egyptianA1Lessons, done),
+                    "${kind.title}, level ${level.name}",
                     fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TurquoisePrimary, modifier = Modifier.padding(top = 12.dp)
                 )
             }
@@ -135,11 +138,11 @@ fun MaterialsHome(
 private class MaterialsPart(val icon: ImageVector, val title: String, val text: String, val note: String?, val onClick: () -> Unit)
 
 @Composable
-fun CourseLessonsPage(done: Set<String>, onLesson: (CourseLesson) -> Unit) {
-    Text("Egyptian Arabic, level A1", fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
+fun CourseLessonsPage(kind: ArabicKind, level: CourseLevel, done: Set<String>, onLesson: (CourseLesson) -> Unit) {
+    Text("${kind.title}, level ${level.name}", fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
     Text("Use these pages after each lesson with your teacher.", fontSize = 16.sp, color = SoftText, modifier = Modifier.padding(top = 4.dp, bottom = 18.dp))
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        egyptianA1Lessons.forEach { lesson ->
+        lessonsFor(kind, level).forEach { lesson ->
             Card(
                 elevation = 2.dp, shape = CardShape, border = CardBorder,
                 modifier = Modifier.fillMaxWidth().clickable { onLesson(lesson) }

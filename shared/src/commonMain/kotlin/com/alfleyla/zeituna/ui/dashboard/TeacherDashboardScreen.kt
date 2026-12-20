@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.alfleyla.zeituna.data.models.TeacherStudent
 import com.alfleyla.zeituna.profile.ProfileViewModel
 import com.alfleyla.zeituna.theme.TurquoisePrimary
 import com.alfleyla.zeituna.theme.TurquoiseDark
@@ -43,6 +44,8 @@ fun TeacherDashboardScreen(
     val completedLessons by viewModel.completedLessons.collectAsState()
     val unscheduledLessons by viewModel.unscheduledLessons.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
+    val students by viewModel.students.collectAsState()
+    var levelOf by remember { mutableStateOf<TeacherStudent?>(null) }
     
     val showReasonInput by viewModel.showReasonInput.collectAsState()
     val cancelTerms by viewModel.cancelTerms.collectAsState()
@@ -171,6 +174,14 @@ fun TeacherDashboardScreen(
                     Text("Create Video Quiz / Promo", color = Color.White)
                 }
 
+                CollapsibleSection(title = "My students and levels", initiallyExpanded = true) {
+                    if (students.isEmpty()) {
+                        Text("Students appear here when they book a course with you.", modifier = Modifier.padding(vertical = 8.dp))
+                    } else {
+                        students.forEach { student -> StudentLevelCard(student) { levelOf = student } }
+                    }
+                }
+
                 CollapsibleSection(title = "booked courses") {
                     if (activePackages.isEmpty()) {
                         Text("No active courses", modifier = Modifier.padding(vertical = 8.dp))
@@ -240,6 +251,17 @@ fun TeacherDashboardScreen(
                 )
             }
             
+            levelOf?.let { student ->
+                StudentLevelDialog(
+                    student = student,
+                    onDismiss = { levelOf = null },
+                    onSave = {
+                        viewModel.setStudentLevel(student, it)
+                        levelOf = null
+                    }
+                )
+            }
+
             showReasonInput?.let { lesson ->
                 UnscheduleReasonDialog(
                     terms = cancelTerms,

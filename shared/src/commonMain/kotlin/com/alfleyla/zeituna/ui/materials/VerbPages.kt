@@ -33,7 +33,7 @@ import com.alfleyla.zeituna.ui.SoftText
 internal const val BACK_TO_VERBS = "Back to the verbs"
 
 @Composable
-private fun KindSwitch(kind: ArabicKind, onKind: (ArabicKind) -> Unit) {
+internal fun KindSwitch(kind: ArabicKind, onKind: (ArabicKind) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 14.dp)) {
         ArabicKind.entries.forEach { option ->
             val chosen = option == kind

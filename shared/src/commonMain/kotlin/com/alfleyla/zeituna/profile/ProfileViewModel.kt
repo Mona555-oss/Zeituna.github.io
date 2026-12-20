@@ -2,6 +2,7 @@ package com.alfleyla.zeituna.profile
 
 import com.alfleyla.zeituna.data.BookingRepository
 import com.alfleyla.zeituna.data.PaymentRepository
+import com.alfleyla.zeituna.data.ProgressRepository
 import com.alfleyla.zeituna.data.SupabaseClientObj
 import com.alfleyla.zeituna.data.models.*
 import com.alfleyla.zeituna.utils.platformGetCurrentUrl
@@ -57,6 +58,14 @@ class ProfileViewModel : ViewModel() {
     /** The student's credit changes, or null when they could not be loaded. */
     private val _credits = MutableStateFlow<List<CreditEntry>?>(null)
     val credits: StateFlow<List<CreditEntry>?> = _credits
+
+    /** The student's level in each kind of Arabic. Empty until the teacher sets one. */
+    private val _progress = MutableStateFlow<List<StudentProgress>>(emptyList())
+    val progress: StateFlow<List<StudentProgress>> = _progress
+
+    /** For a teacher: their students and levels. */
+    private val _students = MutableStateFlow<List<TeacherStudent>>(emptyList())
+    val students: StateFlow<List<TeacherStudent>> = _students
 
     /** What the student gets back for the lesson in [showReasonInput]. */
     private val _cancelTerms = MutableStateFlow<CancelTerms?>(null)
@@ -139,6 +148,8 @@ class ProfileViewModel : ViewModel() {
         _materials.value = emptyMap()
         _practiceDone.value = emptySet()
         _credits.value = null
+        _progress.value = emptyList()
+        _students.value = emptyList()
     }
 
     private fun getTeacherTimeZone(event: LessonEvent? = null): TimeZone {
@@ -174,7 +185,12 @@ class ProfileViewModel : ViewModel() {
                 if (dbProfile != null) rememberStudentTimeZone(dbProfile)
                 
                 val isTeacher = finalProfile.role == "teacher"
-                if (!isTeacher) loadCredits(finalProfile.id)
+                if (isTeacher) {
+                    loadStudents()
+                } else {
+                    loadCredits(finalProfile.id)
+                    loadProgress(finalProfile.id)
+                }
                 val sourceTZ = getTeacherTimeZone()
                 val sourceTZStr = DateTimeUtils.getDisplayId(sourceTZ)
                 
@@ -225,6 +241,34 @@ class ProfileViewModel : ViewModel() {
             } finally {
                 _isLoading.value = false
             }
+        }
+    }
+
+    private fun loadProgress(userId: String) {
+        viewModelScope.launch {
+            try {
+                _progress.value = ProgressRepository.getOwn(userId)
+            } catch (e: Exception) {
+                platformLog("ProfileVM", "Level not loaded: ${e.message}", true)
+            }
+        }
+    }
+
+    private fun loadStudents() {
+        viewModelScope.launch {
+            try {
+                _students.value = ProgressRepository.getStudents()
+            } catch (e: Exception) {
+                platformLog("ProfileVM", "Students not loaded: ${e.message}", true)
+            }
+        }
+    }
+
+    fun setStudentLevel(student: TeacherStudent, progress: StudentProgress) {
+        viewModelScope.launch {
+            ProgressRepository.setLevel(student.user_id, progress)
+                .onSuccess { loadStudents() }
+                .onFailure { e -> _unscheduleMessage.value = "Failed: ${e.message}" }
         }
     }
 

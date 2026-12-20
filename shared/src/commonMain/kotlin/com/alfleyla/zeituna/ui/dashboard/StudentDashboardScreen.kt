@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alfleyla.zeituna.data.suggestedKind
 import com.alfleyla.zeituna.profile.ProfileViewModel
 import com.alfleyla.zeituna.theme.TurquoisePrimary
 import com.alfleyla.zeituna.ui.CardGrid
@@ -47,6 +48,7 @@ fun StudentDashboardScreen(
     val showReasonInput by viewModel.showReasonInput.collectAsState()
     val credits by viewModel.credits.collectAsState()
     val cancelTerms by viewModel.cancelTerms.collectAsState()
+    val progress by viewModel.progress.collectAsState()
     val unscheduleMessage by viewModel.unscheduleMessage.collectAsState()
 
     var showMenu by remember { mutableStateOf(false) }
@@ -132,6 +134,8 @@ fun StudentDashboardScreen(
                     onCreditsClick = onNavigateToAccount,
                     onBookClick = onBuyClick
                 )
+
+                PathCard(suggestedKind(progress, activePackages), progress, onNavigateToMaterials)
 
                 SectionTitle("Upcoming lessons")
                 if (upcomingLessons.isEmpty()) {
