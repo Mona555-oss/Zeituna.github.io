@@ -35,7 +35,7 @@ private val lesson1 = CourseLesson(
         DialogueLine("Daniel", Phrase("مَسَاءُ النُّورِ! اِسْمِي دَانيَال.", "masaa’u n-nuur! ismi Daaniyaal.", "Good evening! My name is Daniel.")),
         DialogueLine("Zeituna", Phrase("تَشَرَّفْنَا يَا دَانيَال. مِنْ أَيْنَ أَنْتَ؟", "tasharrafna ya Daaniyaal. min ayna anta?", "Nice to meet you, Daniel. Where are you from?")),
         DialogueLine("Daniel", Phrase("أَنَا مِنْ إِسْبَانيَا، مِنْ غَرْنَاطَة. وَأَنْتِ؟", "ana min isbaanya, min gharnaata. wa-anti?", "I’m from Spain, from Granada. And you?")),
-        DialogueLine("Zeituna", Phrase("أَنَا مِنْ مِصْر، مِنْ سِيوَة. سِيوَة بَلَدُ الزَّيْتُونِ!", "ana min misr, min siiwa. siiwa baladu z-zaytuun!", "I’m from Egypt, from Siwa. Siwa is the land of olives!"))
+        DialogueLine("Zeituna", Phrase("أَنَا مِنْ مِصْر، مِنْ سِيوَة. سِيوَة مَدِينَةُ الزَّيْتُونِ!", "ana min misr, min siiwa. siiwa madiinatu z-zaytuun!", "I’m from Egypt, from Siwa. Siwa is the city of olives!"))
     ),
     pairs = listOf(hello, goodMorning, goodEvening, niceToMeetYou, iAmFrom, goodbye),
     situations = listOf(
