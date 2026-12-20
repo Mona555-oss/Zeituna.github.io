@@ -114,12 +114,14 @@ fun MaterialsScreen(
     var page by remember { mutableStateOf<MaterialsPage>(MaterialsPage.Home) }
     val progress by viewModel.progress.collectAsState()
     val activePackages by viewModel.activePackages.collectAsState()
-    val allLessonsOpen by viewModel.allLessonsOpen.collectAsState()
+    val library by viewModel.library.collectAsState()
+    val lessonsState by viewModel.lessonsState.collectAsState()
     var chosenKind by remember { mutableStateOf<ArabicKind?>(null) }
     val arabicKind = chosenKind ?: suggestedKind(progress, activePackages)
 
     LaunchedEffect(Unit) {
         viewModel.fetchMaterials()
+        viewModel.loadCourseLessons()
     }
 
     Scaffold(
@@ -156,6 +158,7 @@ fun MaterialsScreen(
                                 kind = arabicKind,
                                 progress = progress.of(arabicKind),
                                 isTeacher = profile?.role == "teacher",
+                                lessonsOf = { library.lessonsFor(arabicKind, it) },
                                 done = done,
                                 width = width,
                                 onKind = { chosenKind = it },
@@ -164,10 +167,12 @@ fun MaterialsScreen(
                             is MaterialsPage.Lessons -> CourseLessonsPage(
                                 kind = current.kind,
                                 level = current.level,
+                                lessons = library.lessonsFor(current.kind, current.level),
+                                state = lessonsState,
                                 done = done,
-                                allOpen = allLessonsOpen != false,
                                 onLesson = { page = MaterialsPage.Lesson(it, current) },
-                                onPackages = onPackages
+                                onPackages = onPackages,
+                                onRetry = { viewModel.loadCourseLessons() }
                             )
                             MaterialsPage.Verbs -> VerbTrainerPage(
                                 width = width,
@@ -203,7 +208,7 @@ fun MaterialsScreen(
                                 lesson = current.lesson,
                                 width = width,
                                 done = done,
-                                showPackageHint = allLessonsOpen == false,
+                                showPackageHint = library.hasLockedLessons,
                                 onPackages = onPackages,
                                 onGame = { page = MaterialsPage.Game(current.lesson, it, current) },
                                 onHomework = { task, isDone -> viewModel.setPracticeDone(task.id, isDone) }

@@ -1,16 +1,23 @@
 package com.alfleyla.zeituna.data
 
+import kotlinx.serialization.Serializable
+
 /** Something to say: in Arabic, how it sounds, and what it means. */
+@Serializable
 data class Phrase(val arabic: String, val sound: String, val english: String)
 
+@Serializable
 data class DialogueLine(val speaker: String, val phrase: Phrase)
 
 /** "What do you say?" The first option is the right one; the game shuffles them. */
+@Serializable
 data class SituationQuestion(val situation: String, val options: List<Phrase>)
 
 /** The words of a sentence in the right order; the game shuffles them. */
+@Serializable
 data class WordOrderQuestion(val english: String, val words: List<String>)
 
+@Serializable
 data class HomeworkTask(
     val id: String,
     val title: String,
@@ -20,6 +27,7 @@ data class HomeworkTask(
 )
 
 /** A recording on its publisher's own page. We link to it and never copy it. */
+@Serializable
 data class Recording(val label: String, val url: String, val credit: String, val bookUrl: String)
 
 data class CourseLesson(
@@ -34,8 +42,8 @@ data class CourseLesson(
     val situations: List<SituationQuestion>,
     val wordOrder: List<WordOrderQuestion>,
     val homework: List<HomeworkTask>,
-    /** True for a lesson anyone can open. The others come with a lesson package. */
-    val isFree: Boolean = false
+    /** True when it comes with a lesson package the student does not have. We then only know its title. */
+    val isLocked: Boolean = false
 ) {
     val matchId get() = "$id-match"
     val situationsId get() = "$id-say"
@@ -64,7 +72,7 @@ private val iAmFrom = Phrase("أنا من …", "ana min …", "I am from …")
 private val goodbye = Phrase("مع السلامة", "maʿa s-salaama", "Goodbye")
 
 /** The listening for the first Egyptian lessons, on the publisher’s page. */
-internal val kallimniModule1 = Recording(
+private val kallimniModule1 = Recording(
     label = "Open the recordings",
     url = "https://soundcloud.com/aucpress/sets/kallimni-arabi-1-module-01",
     credit = "Kallimni ʿArabi Bishweesh by Samia Louis, AUC Press, Module 1, on the publisher’s own page.",
@@ -74,7 +82,6 @@ internal val kallimniModule1 = Recording(
 private val lesson1 = CourseLesson(
     id = "arz-a1-1",
     number = 1,
-    isFree = true,
     title = "Ahlan! Meeting someone new",
     summary = "Say hello, give your name and say where you are from.",
     phrases = listOf(
@@ -127,5 +134,5 @@ private val lesson1 = CourseLesson(
     )
 )
 
-/** The lessons of "Egyptian Arabic, A1", in order. */
-val egyptianA1Lessons = listOf(lesson1, egyptianFamilyLesson)
+/** The free lesson of "Egyptian Arabic, A1". The others are in Supabase, see [LessonRepository]. */
+internal val freeEgyptianLesson = lesson1

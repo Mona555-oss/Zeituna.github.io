@@ -22,7 +22,6 @@ private val goodbye = Phrase("مَعَ السَّلَامَةِ", "maʿa s-salaa
 private val lesson1 = CourseLesson(
     id = "arb-a1-1",
     number = 1,
-    isFree = true,
     title = "Marḥaban! Meeting someone new",
     summary = "Say hello, give your name and say where you are from.",
     phrases = listOf(
@@ -73,12 +72,5 @@ private val lesson1 = CourseLesson(
     )
 )
 
-/** The lessons of "Fusha, A1", in order. */
-val fushaA1Lessons = listOf(lesson1, fushaFamilyLesson)
-
-/** The lessons on the website for one level. Empty when there are none yet. */
-fun lessonsFor(kind: ArabicKind, level: CourseLevel): List<CourseLesson> = when {
-    level != CourseLevel.A1 -> emptyList()
-    kind == ArabicKind.Egyptian -> egyptianA1Lessons
-    else -> fushaA1Lessons
-}
+/** The free lesson of "Fusha, A1". The others are in Supabase, see [LessonRepository]. */
+internal val freeFushaLesson = lesson1

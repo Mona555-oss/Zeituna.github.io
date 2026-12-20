@@ -20,9 +20,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alfleyla.zeituna.data.ArabicKind
+import com.alfleyla.zeituna.data.CourseLesson
 import com.alfleyla.zeituna.data.CourseLevel
 import com.alfleyla.zeituna.data.courseLevel
-import com.alfleyla.zeituna.data.lessonsFor
 import com.alfleyla.zeituna.data.models.StudentProgress
 import com.alfleyla.zeituna.theme.TurquoiseDark
 import com.alfleyla.zeituna.theme.TurquoisePrimary
@@ -42,6 +42,7 @@ fun PathPage(
     kind: ArabicKind,
     progress: StudentProgress?,
     isTeacher: Boolean,
+    lessonsOf: (CourseLevel) -> List<CourseLesson>,
     done: Set<String>,
     width: Dp,
     onKind: (ArabicKind) -> Unit,
@@ -64,6 +65,7 @@ fun PathPage(
         LevelStop(
             kind = kind,
             level = level,
+            lessons = lessonsOf(level),
             isDone = !isTeacher && level < current,
             isCurrent = !isTeacher && level == current,
             isLocked = !isTeacher && level > current,
@@ -79,6 +81,7 @@ fun PathPage(
 private fun LevelStop(
     kind: ArabicKind,
     level: CourseLevel,
+    lessons: List<CourseLesson>,
     isDone: Boolean,
     isCurrent: Boolean,
     isLocked: Boolean,
@@ -127,7 +130,7 @@ private fun LevelStop(
                         val before = CourseLevel.entries[level.ordinal - 1]
                         Text("Opens after the ${before.name} test", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = LockedGrey)
                     } else {
-                        LevelSteps(kind, level, isDone, isCurrent && bookDone, done, onLessons)
+                        LevelSteps(kind, level, lessons, isDone, isCurrent && bookDone, done, onLessons)
                     }
                 }
                 if (isCurrent && showPicture) {
@@ -146,12 +149,12 @@ private fun LevelStop(
 private fun LevelSteps(
     kind: ArabicKind,
     level: CourseLevel,
+    lessons: List<CourseLesson>,
     isDone: Boolean,
     bookDone: Boolean,
     done: Set<String>,
     onLessons: () -> Unit
 ) {
-    val lessons = lessonsFor(kind, level)
     level.book(kind)?.let { Step(it, isDone || bookDone) }
     if (level.isLast) Step("A new topic of your choice in every lesson", false)
     level.next?.let { Step("Test with your teacher, then ${it.name} opens", isDone) }

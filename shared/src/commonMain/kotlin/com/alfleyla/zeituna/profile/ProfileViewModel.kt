@@ -4,7 +4,9 @@ import com.alfleyla.zeituna.data.BookingRepository
 import com.alfleyla.zeituna.data.PaymentRepository
 import com.alfleyla.zeituna.data.ProgressRepository
 import com.alfleyla.zeituna.data.SupabaseClientObj
-import com.alfleyla.zeituna.data.boughtPackage
+import com.alfleyla.zeituna.data.CourseLibrary
+import com.alfleyla.zeituna.data.LessonRepository
+import com.alfleyla.zeituna.data.LessonsState
 import com.alfleyla.zeituna.data.models.*
 import com.alfleyla.zeituna.utils.platformGetCurrentUrl
 import com.alfleyla.zeituna.utils.platformGetSessionData
@@ -31,9 +33,12 @@ class ProfileViewModel : ViewModel() {
     private val _activePackages = MutableStateFlow<List<Booking>>(emptyList())
     val activePackages: StateFlow<List<Booking>> = _activePackages
 
-    /** True when every lesson is open for this person. Null until we know, so nobody who paid sees a lock by mistake. */
-    private val _allLessonsOpen = MutableStateFlow<Boolean?>(null)
-    val allLessonsOpen: StateFlow<Boolean?> = _allLessonsOpen
+    /** The course lessons this person can open, and the titles of the ones they cannot. */
+    private val _library = MutableStateFlow(CourseLibrary(emptyList()))
+    val library: StateFlow<CourseLibrary> = _library
+
+    private val _lessonsState = MutableStateFlow(LessonsState.Loading)
+    val lessonsState: StateFlow<LessonsState> = _lessonsState
 
     private val _upcomingLessons = MutableStateFlow<List<LessonEvent>>(emptyList())
     val upcomingLessons: StateFlow<List<LessonEvent>> = _upcomingLessons
@@ -92,6 +97,7 @@ class ProfileViewModel : ViewModel() {
                     if (status is SessionStatus.Authenticated) {
                         loadProfileData()
                         fetchMaterials()
+                        loadCourseLessons()
                         finishOpenPayments()
                     } else if (status is SessionStatus.NotAuthenticated) {
                         _profile.value = null
@@ -147,7 +153,8 @@ class ProfileViewModel : ViewModel() {
 
     private fun clearData() {
         _activePackages.value = emptyList()
-        _allLessonsOpen.value = null
+        _library.value = CourseLibrary(emptyList())
+        _lessonsState.value = LessonsState.Loading
         _upcomingLessons.value = emptyList()
         _completedLessons.value = emptyList()
         _unscheduledLessons.value = emptyList()
@@ -200,13 +207,7 @@ class ProfileViewModel : ViewModel() {
                 val sourceTZ = getTeacherTimeZone()
                 val sourceTZStr = DateTimeUtils.getDisplayId(sourceTZ)
                 
-                val loadedBookings = fetchUserBookings(finalProfile)
-                if (isTeacher) {
-                    _allLessonsOpen.value = true
-                } else if (loadedBookings != null) {
-                    _allLessonsOpen.value = boughtPackage(loadedBookings)
-                }
-                val allBookings = loadedBookings ?: emptyList()
+                val allBookings = fetchUserBookings(finalProfile)
                 
                 _activePackages.value = allBookings.filter { it.parent_package_id == null && it.remaining_lessons > 0 }
 
@@ -291,6 +292,22 @@ class ProfileViewModel : ViewModel() {
             } catch (e: Exception) {
                 platformLog("ProfileVM", "Credits not loaded: ${e.message}", true)
                 null
+            }
+        }
+    }
+
+    /** Asks again each time the materials open, so a package bought a minute ago counts at once. */
+    fun loadCourseLessons() {
+        if (SupabaseClientObj.client.auth.currentUserOrNull() == null) return
+        if (_lessonsState.value == LessonsState.Failed) _lessonsState.value = LessonsState.Loading
+        viewModelScope.launch {
+            try {
+                _library.value = CourseLibrary(LessonRepository.getPaidLessons())
+                _lessonsState.value = LessonsState.Ready
+            } catch (e: Exception) {
+                platformLog("ProfileVM", "Lessons not loaded: ${e.message}", true)
+                // Lessons we already have stay on the page
+                if (_lessonsState.value == LessonsState.Loading) _lessonsState.value = LessonsState.Failed
             }
         }
     }
@@ -486,8 +503,7 @@ class ProfileViewModel : ViewModel() {
         SupabaseClientObj.client.postgrest["profiles"].select { filter { eq("id", userId) } }.decodeSingleOrNull<Profile>() 
     } catch (e: Exception) { null }
 
-    /** Null when the bookings could not be loaded. */
-    private suspend fun fetchUserBookings(profile: Profile): List<Booking>? = try {
+    private suspend fun fetchUserBookings(profile: Profile): List<Booking> = try {
         SupabaseClientObj.client.postgrest["Bookings"].select(Columns.raw("*, service:Services(*)")) {
             filter { 
                 if (profile.role == "teacher") {
@@ -499,7 +515,7 @@ class ProfileViewModel : ViewModel() {
         }.decodeList<Booking>()
     } catch (e: Exception) {
         platformLog("ProfileVM", "Bookings not loaded: ${e.message}", true)
-        null
+        emptyList()
     }
 
     fun deleteAccount() {

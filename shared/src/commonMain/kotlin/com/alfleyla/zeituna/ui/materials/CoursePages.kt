@@ -24,8 +24,8 @@ import com.alfleyla.zeituna.data.ArabicKind
 import com.alfleyla.zeituna.data.CourseLesson
 import com.alfleyla.zeituna.data.CourseLevel
 import com.alfleyla.zeituna.data.HomeworkTask
+import com.alfleyla.zeituna.data.LessonsState
 import com.alfleyla.zeituna.data.a1Verbs
-import com.alfleyla.zeituna.data.lessonsFor
 import com.alfleyla.zeituna.theme.TurquoiseDark
 import com.alfleyla.zeituna.theme.TurquoisePrimary
 import com.alfleyla.zeituna.theme.arabicFont
@@ -69,7 +69,7 @@ fun SoundText(text: String, center: Boolean = false) {
 }
 
 internal fun practiceLine(lessons: List<CourseLesson>, done: Set<String>): String {
-    val all = lessons.flatMap { it.practiceIds }
+    val all = lessons.filter { !it.isLocked }.flatMap { it.practiceIds }
     return "${all.count { it in done }} of ${all.size} activities done"
 }
 
@@ -142,16 +142,18 @@ private class MaterialsPart(val icon: ImageVector, val title: String, val text: 
 fun CourseLessonsPage(
     kind: ArabicKind,
     level: CourseLevel,
+    lessons: List<CourseLesson>,
+    state: LessonsState,
     done: Set<String>,
-    allOpen: Boolean,
     onLesson: (CourseLesson) -> Unit,
-    onPackages: () -> Unit
+    onPackages: () -> Unit,
+    onRetry: () -> Unit
 ) {
     Text("${kind.title}, level ${level.name}", fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
     Text("Use these pages after each lesson with your teacher.", fontSize = 16.sp, color = SoftText, modifier = Modifier.padding(top = 4.dp, bottom = 18.dp))
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        lessonsFor(kind, level).forEach { lesson ->
-            val isOpen = allOpen || lesson.isFree
+        lessons.forEach { lesson ->
+            val isOpen = !lesson.isLocked
             Card(
                 elevation = 2.dp, shape = CardShape, border = CardBorder,
                 modifier = Modifier.fillMaxWidth().clickable { if (isOpen) onLesson(lesson) else onPackages() }
@@ -177,7 +179,15 @@ fun CourseLessonsPage(
             }
         }
     }
-    Text("More lessons are coming soon.", fontSize = 16.sp, color = SoftText, modifier = Modifier.padding(top = 20.dp))
+    Text(
+        when (state) {
+            LessonsState.Loading -> "Loading the other lessons…"
+            LessonsState.Ready -> "More lessons are coming soon."
+            LessonsState.Failed -> "The other lessons could not be loaded. Please check your internet connection."
+        },
+        fontSize = 16.sp, lineHeight = 23.sp, color = SoftText, modifier = Modifier.padding(top = 20.dp)
+    )
+    if (state == LessonsState.Failed) GameButton("Try again", onClick = onRetry)
 }
 
 /** Shown in the free lesson to students without a package. */
