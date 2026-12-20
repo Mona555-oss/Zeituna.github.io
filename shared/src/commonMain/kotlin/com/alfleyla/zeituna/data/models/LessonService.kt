@@ -14,7 +14,9 @@ data class LessonService(
     val price: Double,
     val bookitit_url: String? = null,
     val validity_days: Int? = null,
-    val description: String? = null
+    val description: String? = null,
+    /** The lowest level that can buy this course, such as "B2". Null means everyone can. */
+    val min_level: String? = null
 ) {
     val displayLabel: String
         get() = if (count == 1) "Individual Lesson (${duration}m)" else "$count Lessons (${duration}m)"

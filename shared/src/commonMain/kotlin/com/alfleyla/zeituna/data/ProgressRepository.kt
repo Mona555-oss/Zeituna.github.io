@@ -2,6 +2,8 @@ package com.alfleyla.zeituna.data
 
 import com.alfleyla.zeituna.data.models.StudentProgress
 import com.alfleyla.zeituna.data.models.TeacherStudent
+import com.alfleyla.zeituna.utils.platformLog
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -11,6 +13,14 @@ object ProgressRepository {
 
     suspend fun getOwn(userId: String): List<StudentProgress> =
         db["student_progress"].select { filter { eq("user_id", userId) } }.decodeList()
+
+    /** Null when we cannot tell. */
+    suspend fun getOwnOrNull(): List<StudentProgress>? = try {
+        SupabaseClientObj.client.auth.currentUserOrNull()?.let { getOwn(it.id) }
+    } catch (e: Exception) {
+        platformLog("Progress", "Level not loaded: ${e.message}", true)
+        null
+    }
 
     suspend fun getStudents(): List<TeacherStudent> = db.rpc("teacher_students").decodeList()
 

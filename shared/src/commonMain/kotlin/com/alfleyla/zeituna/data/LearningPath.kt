@@ -24,6 +24,9 @@ enum class CourseLevel(val title: String, val goal: String) {
 
 fun StudentProgress.courseLevel() = CourseLevel.entries.firstOrNull { it.name == level } ?: CourseLevel.A1
 
+/** True when the teacher confirmed this level, in Egyptian or in Fusha. */
+fun List<StudentProgress>.reached(level: CourseLevel) = any { it.courseLevel() >= level }
+
 fun List<StudentProgress>.of(kind: ArabicKind) = firstOrNull { it.kind == kind.id }
 
 /** The kind of Arabic a course teaches, or null when it can be both. */

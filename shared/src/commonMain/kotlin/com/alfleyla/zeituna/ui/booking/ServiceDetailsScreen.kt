@@ -9,7 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -18,10 +18,17 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alfleyla.zeituna.data.ArabicKind
+import com.alfleyla.zeituna.data.CourseLevel
+import com.alfleyla.zeituna.data.ProgressRepository
 import com.alfleyla.zeituna.data.models.LessonService
+import com.alfleyla.zeituna.data.models.StudentProgress
+import com.alfleyla.zeituna.data.of
+import com.alfleyla.zeituna.data.reached
 import com.alfleyla.zeituna.theme.TurquoiseDark
 import com.alfleyla.zeituna.theme.TurquoisePrimary
 import com.alfleyla.zeituna.utils.PlatformVerticalScrollbar
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import silentspace.shared.generated.resources.*
 import silentspace.shared.generated.resources.Res
@@ -36,6 +43,36 @@ fun ServiceDetailsScreen(
     onConfirmBuy: () -> Unit
 ) {
     val scrollState = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    val neededLevel = CourseLevel.entries.firstOrNull { it.name == service.min_level }
+    var isChecking by remember { mutableStateOf(false) }
+    // The student's levels, when they are not high enough for this course
+    var levelsTooLow by remember { mutableStateOf<List<StudentProgress>?>(null) }
+
+    fun book() {
+        if (neededLevel == null) {
+            onConfirmBuy()
+            return
+        }
+        scope.launch {
+            isChecking = true
+            // Read now, because the teacher may have just set it. When we cannot tell, the server decides.
+            val levels = ProgressRepository.getOwnOrNull()
+            isChecking = false
+            if (levels == null || levels.reached(neededLevel)) onConfirmBuy() else levelsTooLow = levels
+        }
+    }
+
+    levelsTooLow?.let { levels ->
+        if (neededLevel != null) {
+            LevelNeededDialog(
+                needed = neededLevel,
+                levels = levels,
+                onOtherCourses = onBack,
+                onClose = { levelsTooLow = null }
+            )
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(Color(0xFFFFFBF0))) {
         val isStyle = service.course_name.contains("MSA", ignoreCase = true)
@@ -128,7 +165,8 @@ fun ServiceDetailsScreen(
                     )
 
                     Button(
-                        onClick = onConfirmBuy,
+                        onClick = ::book,
+                        enabled = !isChecking,
                         modifier = Modifier.fillMaxWidth().height(50.dp),
                         colors = ButtonDefaults.buttonColors(backgroundColor = TurquoisePrimary),
                         shape = RoundedCornerShape(8.dp)
@@ -159,4 +197,40 @@ fun ServiceDetailsScreen(
             }
         }
     }
+}
+
+/** Tells a student, kindly, why they cannot buy this course yet and what to do. */
+@Composable
+private fun LevelNeededDialog(
+    needed: CourseLevel,
+    levels: List<StudentProgress>,
+    onOtherCourses: () -> Unit,
+    onClose: () -> Unit
+) {
+    val known = ArabicKind.entries.mapNotNull { kind -> levels.of(kind)?.let { "${it.level} in ${kind.title}" } }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = {
+            Text("This course starts at level ${needed.name}", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val style = LocalTextStyle.current.copy(fontSize = 16.sp, lineHeight = 23.sp, color = TurquoiseDark)
+                Text("These lessons are real conversations in Arabic, so you need level ${needed.name} or higher to enjoy them.", style = style)
+                Text(
+                    if (known.isEmpty()) "Your teacher has not confirmed your level yet."
+                    else "Your level now: ${known.joinToString(" and ")}.",
+                    style = style, fontWeight = FontWeight.Bold
+                )
+                Text("Do you think you are already at ${needed.name} or higher? Ask your teacher to confirm your level, and you can book this course.", style = style)
+                Text("New to Zeituna? Book an individual lesson first. Your teacher will find your level with you.", style = style)
+            }
+        },
+        confirmButton = {
+            Button(onClick = onOtherCourses, colors = ButtonDefaults.buttonColors(backgroundColor = TurquoisePrimary)) {
+                Text("See the other courses", color = Color.White)
+            }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text("Close", color = TurquoisePrimary) } }
+    )
 }
