@@ -16,10 +16,12 @@ data class LessonService(
     val validity_days: Int? = null,
     val description: String? = null,
     /** The lowest level that can buy this course, such as "B2". Null means everyone can. */
-    val min_level: String? = null
+    val min_level: String? = null,
+    /** The trial lesson: once per student. */
+    val is_trial: Boolean = false
 ) {
     val displayLabel: String
-        get() = if (count == 1) "Individual Lesson (${duration}m)" else "$count Lessons (${duration}m)"
+        get() = if (is_trial) "Trial Lesson (${duration}m)" else if (count == 1) "Individual Lesson (${duration}m)" else "$count Lessons (${duration}m)"
 
     val pricePerLesson: Double
         get() = if (count > 0) price / count else price

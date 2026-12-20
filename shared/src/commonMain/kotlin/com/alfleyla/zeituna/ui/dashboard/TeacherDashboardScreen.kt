@@ -175,8 +175,14 @@ fun TeacherDashboardScreen(
                 }
 
                 CollapsibleSection(title = "My students and levels", initiallyExpanded = true) {
+                    AddStudentBox { email, done ->
+                        viewModel.addStudentByEmail(email) { student, error ->
+                            done(error)
+                            if (student != null) levelOf = student
+                        }
+                    }
                     if (students.isEmpty()) {
-                        Text("Students appear here when they book a course with you.", modifier = Modifier.padding(vertical = 8.dp))
+                        Text("Students appear here when they book with you, or when you add them by email.", modifier = Modifier.padding(vertical = 8.dp))
                     } else {
                         students.forEach { student -> StudentLevelCard(student) { levelOf = student } }
                     }

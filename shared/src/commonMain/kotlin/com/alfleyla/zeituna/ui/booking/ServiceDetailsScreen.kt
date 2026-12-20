@@ -49,7 +49,19 @@ fun ServiceDetailsScreen(
     // The student's levels, when they are not high enough for this course
     var levelsTooLow by remember { mutableStateOf<List<StudentProgress>?>(null) }
 
+    var trialAlreadyUsed by remember { mutableStateOf(false) }
+
     fun book() {
+        if (service.is_trial) {
+            scope.launch {
+                isChecking = true
+                // When we cannot tell, the server decides.
+                val used = ProgressRepository.trialUsedOrNull()
+                isChecking = false
+                if (used == true) trialAlreadyUsed = true else onConfirmBuy()
+            }
+            return
+        }
         if (neededLevel == null) {
             onConfirmBuy()
             return
@@ -61,6 +73,25 @@ fun ServiceDetailsScreen(
             isChecking = false
             if (levels == null || levels.reached(neededLevel)) onConfirmBuy() else levelsTooLow = levels
         }
+    }
+
+    if (trialAlreadyUsed) {
+        AlertDialog(
+            onDismissRequest = { trialAlreadyUsed = false },
+            title = { Text("You already had your trial lesson", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark) },
+            text = {
+                Text(
+                    "The trial lesson is once per student. You can go on with an individual lesson or a course.",
+                    fontSize = 16.sp, lineHeight = 23.sp, color = TurquoiseDark
+                )
+            },
+            confirmButton = {
+                Button(onClick = onBack, colors = ButtonDefaults.buttonColors(backgroundColor = TurquoisePrimary)) {
+                    Text("See the other courses", color = Color.White)
+                }
+            },
+            dismissButton = { TextButton(onClick = { trialAlreadyUsed = false }) { Text("Close", color = TurquoisePrimary) } }
+        )
     }
 
     levelsTooLow?.let { levels ->
@@ -223,7 +254,7 @@ private fun LevelNeededDialog(
                     style = style, fontWeight = FontWeight.Bold
                 )
                 Text("Do you think you are already at ${needed.name} or higher? Ask your teacher to confirm your level, and you can book this course.", style = style)
-                Text("New to Zeituna? Book an individual lesson first. Your teacher will find your level with you.", style = style)
+                Text("New to Zeituna? Book a trial lesson first. Your teacher will find your level with you.", style = style)
             }
         },
         confirmButton = {

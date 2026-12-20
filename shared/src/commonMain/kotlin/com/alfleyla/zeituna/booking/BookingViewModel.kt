@@ -42,7 +42,8 @@ class BookingViewModel : ViewModel() {
                 val result = SupabaseClientObj.client.postgrest["Services"]
                     .select()
                     .decodeList<LessonService>()
-                _services.value = result
+                // The trial first, because new students start there
+                _services.value = result.sortedByDescending { it.is_trial }
             } catch (e: Exception) {
                 platformLog("BookingVM", "Error fetching services: ${e.message}", isError = true)
             } finally {

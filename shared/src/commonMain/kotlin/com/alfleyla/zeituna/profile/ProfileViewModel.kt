@@ -277,6 +277,19 @@ class ProfileViewModel : ViewModel() {
         }
     }
 
+    /** Adds a student by email. Gives back the student, or a message saying what went wrong. */
+    fun addStudentByEmail(email: String, onDone: (TeacherStudent?, String?) -> Unit) {
+        viewModelScope.launch {
+            ProgressRepository.addStudentByEmail(email)
+                .onSuccess { id ->
+                    val list = try { ProgressRepository.getStudents() } catch (e: Exception) { null }
+                    if (list != null) _students.value = list
+                    onDone(list?.firstOrNull { it.user_id == id }, null)
+                }
+                .onFailure { e -> onDone(null, e.message ?: "Something went wrong") }
+        }
+    }
+
     fun setStudentLevel(student: TeacherStudent, progress: StudentProgress) {
         viewModelScope.launch {
             ProgressRepository.setLevel(student.user_id, progress)

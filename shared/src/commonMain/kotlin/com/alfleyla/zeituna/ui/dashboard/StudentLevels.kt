@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -13,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -66,6 +70,55 @@ fun PathCard(kind: ArabicKind, progress: List<StudentProgress>, onClick: () -> U
                 }
             }
         }
+    }
+}
+
+/** Adds a student who has not booked yet, by the email of their Zeituna account. */
+@Composable
+fun AddStudentBox(onAdd: (email: String, done: (error: String?) -> Unit) -> Unit) {
+    var email by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    fun add() {
+        if (busy || email.isBlank()) return
+        if (!email.contains("@")) {
+            error = "Please write the whole email."
+            return
+        }
+        busy = true
+        error = null
+        onAdd(email) { e ->
+            busy = false
+            error = e
+            if (e == null) email = ""
+        }
+    }
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp)) {
+        Text("Add a student by email", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
+        Text(
+            "For a student who has not booked with you yet. They need a Zeituna account with this email.",
+            fontSize = 14.sp, lineHeight = 20.sp, color = SoftText
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            OutlinedTextField(
+                value = email,
+                onValueChange = { email = it; error = null },
+                label = { Text("Student's email") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { add() }),
+                colors = TextFieldDefaults.outlinedTextFieldColors(focusedBorderColor = TurquoisePrimary, focusedLabelColor = TurquoisePrimary),
+                modifier = Modifier.weight(1f)
+            )
+            Button(
+                onClick = { add() },
+                enabled = !busy && email.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(backgroundColor = TurquoisePrimary, contentColor = Color.White),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.padding(start = 8.dp, top = 8.dp).height(52.dp)
+            ) { Text(if (busy) "Adding..." else "Add", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+        }
+        error?.let { Text(it, fontSize = 14.sp, lineHeight = 20.sp, color = Color(0xFFB3261E), modifier = Modifier.padding(top = 4.dp)) }
     }
 }
 

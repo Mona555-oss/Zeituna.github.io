@@ -22,6 +22,21 @@ object ProgressRepository {
         null
     }
 
+    /** Null when we cannot tell. */
+    suspend fun trialUsedOrNull(): Boolean? = try {
+        db.rpc("trial_used").decodeAs<Boolean>()
+    } catch (e: Exception) {
+        platformLog("Progress", "Trial not checked: ${e.message}", true)
+        null
+    }
+
+    /** Adds a student by the email of their account, and gives back their id. */
+    suspend fun addStudentByEmail(email: String): Result<String> = try {
+        Result.success(db.rpc("add_student_by_email", buildJsonObject { put("p_email", email.trim()) }).decodeAs<String>())
+    } catch (e: Exception) {
+        Result.failure(Exception(BookingRepository.friendlyMessage(e)))
+    }
+
     suspend fun getStudents(): List<TeacherStudent> = db.rpc("teacher_students").decodeList()
 
     suspend fun setLevel(studentId: String, progress: StudentProgress): Result<Unit> = try {
