@@ -5,13 +5,22 @@ import androidx.lifecycle.viewModelScope
 import com.alfleyla.zeituna.data.SupabaseClientObj
 import com.alfleyla.zeituna.data.models.LessonService
 import com.alfleyla.zeituna.data.models.PromoCode
-import com.alfleyla.zeituna.data.models.Profile
-import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import com.alfleyla.zeituna.utils.platformLog
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+@Serializable
+private data class CheckedPromo(
+    val id: Long,
+    val code: String,
+    val discount: Double,
+    val already_used: Boolean
+)
 
 class BookingViewModel : ViewModel() {
     private val _services = MutableStateFlow<List<LessonService>>(emptyList())
@@ -49,40 +58,24 @@ class BookingViewModel : ViewModel() {
         viewModelScope.launch {
             _promoError.value = null
             try {
-                // 1. Fetch promo from DB
-                val promo = SupabaseClientObj.client.postgrest["promo_codes"]
-                    .select {
-                        filter {
-                            eq("code", inputCode.trim().uppercase())
-                            eq("is_active", true)
-                        }
-                        limit(1)
-                    }.decodeSingleOrNull<PromoCode>()
+                // The database looks the code up, so private codes never reach the browser.
+                val found = SupabaseClientObj.client.postgrest.rpc("check_promo_code", buildJsonObject {
+                    put("p_code", inputCode.trim().uppercase())
+                }).decodeList<CheckedPromo>().firstOrNull()
 
-                if (promo == null) {
-                    _promoError.value = "Invalid or expired promo code."
+                if (found == null || found.already_used) {
+                    _promoError.value =
+                        if (found == null) "This code is not valid." else "You have already used this promo code."
                     _activePromo.value = null
                     return@launch
                 }
 
-                // 2. Check if user has already used this specific promo
-                val user = SupabaseClientObj.client.auth.currentUserOrNull()
-                if (user != null) {
-                    val profile = SupabaseClientObj.client.postgrest["profiles"]
-                        .select { filter { eq("id", user.id) } }
-                        .decodeSingleOrNull<Profile>()
-                    
-                    if (profile?.used_promos?.contains(promo.id.toString()) == true) {
-                        _promoError.value = "You have already used this promo code."
-                        _activePromo.value = null
-                        return@launch
-                    }
-                }
-
+                val promo = PromoCode(id = found.id, code = found.code, discount = found.discount)
                 _activePromo.value = promo
                 platformLog("BookingVM", "Promo applied: ${promo.discount} off")
             } catch (e: Exception) {
-                _promoError.value = "Error validating code."
+                platformLog("BookingVM", "Promo check failed: ${e.message}", isError = true)
+                _promoError.value = "We could not check the code. Please try again."
             }
         }
     }
