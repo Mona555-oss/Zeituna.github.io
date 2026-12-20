@@ -61,6 +61,14 @@ private val fromWoman = Phrase("إنتي منين؟", "inti mineen?", "Where are
 private val iAmFrom = Phrase("أنا من …", "ana min …", "I am from …")
 private val goodbye = Phrase("مع السلامة", "maʿa s-salaama", "Goodbye")
 
+/** The listening for the first Egyptian lessons, on the publisher’s page. */
+internal val kallimniModule1 = Recording(
+    label = "Open the recordings",
+    url = "https://soundcloud.com/aucpress/sets/kallimni-arabi-1-module-01",
+    credit = "Kallimni ʿArabi Bishweesh by Samia Louis, AUC Press, Module 1, on the publisher’s own page.",
+    bookUrl = "https://aucpress.com/9789774162206/kallimni-arabi-bishweesh/"
+)
+
 private val lesson1 = CourseLesson(
     id = "arz-a1-1",
     number = 1,
@@ -111,15 +119,10 @@ private val lesson1 = CourseLesson(
             id = "arz-a1-1-hw-listen",
             title = "Listen again",
             text = "Play the track your teacher chose once a day. Notice one more word each time.",
-            recording = Recording(
-                label = "Open the recordings",
-                url = "https://soundcloud.com/aucpress/sets/kallimni-arabi-1-module-01",
-                credit = "Kallimni ʿArabi Bishweesh by Samia Louis, AUC Press, Module 1, on the publisher’s own page.",
-                bookUrl = "https://aucpress.com/9789774162206/kallimni-arabi-bishweesh/"
-            )
+            recording = kallimniModule1
         )
     )
 )
 
 /** The lessons of "Egyptian Arabic, A1", in order. */
-val egyptianA1Lessons = listOf(lesson1)
+val egyptianA1Lessons = listOf(lesson1, egyptianFamilyLesson)

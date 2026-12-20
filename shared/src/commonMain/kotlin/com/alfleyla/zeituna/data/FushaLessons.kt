@@ -73,7 +73,7 @@ private val lesson1 = CourseLesson(
 )
 
 /** The lessons of "Fusha, A1", in order. */
-val fushaA1Lessons = listOf(lesson1)
+val fushaA1Lessons = listOf(lesson1, fushaFamilyLesson)
 
 /** The lessons on the website for one level. Empty when there are none yet. */
 fun lessonsFor(kind: ArabicKind, level: CourseLevel): List<CourseLesson> = when {
