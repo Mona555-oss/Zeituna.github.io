@@ -4,6 +4,7 @@ import com.alfleyla.zeituna.data.BookingRepository
 import com.alfleyla.zeituna.data.PaymentRepository
 import com.alfleyla.zeituna.data.ProgressRepository
 import com.alfleyla.zeituna.data.SupabaseClientObj
+import com.alfleyla.zeituna.data.boughtPackage
 import com.alfleyla.zeituna.data.models.*
 import com.alfleyla.zeituna.utils.platformGetCurrentUrl
 import com.alfleyla.zeituna.utils.platformGetSessionData
@@ -29,6 +30,10 @@ class ProfileViewModel : ViewModel() {
 
     private val _activePackages = MutableStateFlow<List<Booking>>(emptyList())
     val activePackages: StateFlow<List<Booking>> = _activePackages
+
+    /** True when every lesson is open for this person. Null until we know, so nobody who paid sees a lock by mistake. */
+    private val _allLessonsOpen = MutableStateFlow<Boolean?>(null)
+    val allLessonsOpen: StateFlow<Boolean?> = _allLessonsOpen
 
     private val _upcomingLessons = MutableStateFlow<List<LessonEvent>>(emptyList())
     val upcomingLessons: StateFlow<List<LessonEvent>> = _upcomingLessons
@@ -142,6 +147,7 @@ class ProfileViewModel : ViewModel() {
 
     private fun clearData() {
         _activePackages.value = emptyList()
+        _allLessonsOpen.value = null
         _upcomingLessons.value = emptyList()
         _completedLessons.value = emptyList()
         _unscheduledLessons.value = emptyList()
@@ -194,7 +200,13 @@ class ProfileViewModel : ViewModel() {
                 val sourceTZ = getTeacherTimeZone()
                 val sourceTZStr = DateTimeUtils.getDisplayId(sourceTZ)
                 
-                val allBookings = fetchUserBookings(finalProfile)
+                val loadedBookings = fetchUserBookings(finalProfile)
+                if (isTeacher) {
+                    _allLessonsOpen.value = true
+                } else if (loadedBookings != null) {
+                    _allLessonsOpen.value = boughtPackage(loadedBookings)
+                }
+                val allBookings = loadedBookings ?: emptyList()
                 
                 _activePackages.value = allBookings.filter { it.parent_package_id == null && it.remaining_lessons > 0 }
 
@@ -474,7 +486,8 @@ class ProfileViewModel : ViewModel() {
         SupabaseClientObj.client.postgrest["profiles"].select { filter { eq("id", userId) } }.decodeSingleOrNull<Profile>() 
     } catch (e: Exception) { null }
 
-    private suspend fun fetchUserBookings(profile: Profile): List<Booking> = try {
+    /** Null when the bookings could not be loaded. */
+    private suspend fun fetchUserBookings(profile: Profile): List<Booking>? = try {
         SupabaseClientObj.client.postgrest["Bookings"].select(Columns.raw("*, service:Services(*)")) {
             filter { 
                 if (profile.role == "teacher") {
@@ -484,7 +497,10 @@ class ProfileViewModel : ViewModel() {
                 }
             }
         }.decodeList<Booking>()
-    } catch (e: Exception) { emptyList() }
+    } catch (e: Exception) {
+        platformLog("ProfileVM", "Bookings not loaded: ${e.message}", true)
+        null
+    }
 
     fun deleteAccount() {
         viewModelScope.launch {

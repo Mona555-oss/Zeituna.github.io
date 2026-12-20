@@ -33,7 +33,9 @@ data class CourseLesson(
     val pairs: List<Phrase>,
     val situations: List<SituationQuestion>,
     val wordOrder: List<WordOrderQuestion>,
-    val homework: List<HomeworkTask>
+    val homework: List<HomeworkTask>,
+    /** True for a lesson anyone can open. The others come with a lesson package. */
+    val isFree: Boolean = false
 ) {
     val matchId get() = "$id-match"
     val situationsId get() = "$id-say"
@@ -72,6 +74,7 @@ internal val kallimniModule1 = Recording(
 private val lesson1 = CourseLesson(
     id = "arz-a1-1",
     number = 1,
+    isFree = true,
     title = "Ahlan! Meeting someone new",
     summary = "Say hello, give your name and say where you are from.",
     phrases = listOf(

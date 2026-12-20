@@ -37,6 +37,10 @@ fun courseKind(courseName: String): ArabicKind? {
     }
 }
 
+/** True when the student ever bought a package: a course of more than one lesson. It stays true when the package is used up. */
+fun boughtPackage(bookings: List<Booking>): Boolean =
+    bookings.any { it.parent_package_id == null && (it.service?.count ?: 0) > 1 }
+
 /** What to show first: the Arabic the student is learning, as far as we know. */
 fun suggestedKind(progress: List<StudentProgress>, packages: List<Booking>): ArabicKind =
     packages.sortedByDescending { it.created_at }.firstNotNullOfOrNull { pkg -> pkg.service?.let { courseKind(it.course_name) } }

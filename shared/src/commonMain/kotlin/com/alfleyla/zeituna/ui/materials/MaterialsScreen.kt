@@ -105,6 +105,7 @@ private sealed interface MaterialsPage {
 @Composable
 fun MaterialsScreen(
     viewModel: ProfileViewModel,
+    onPackages: () -> Unit,
     onBack: () -> Unit
 ) {
     val profile by viewModel.profile.collectAsState()
@@ -113,6 +114,7 @@ fun MaterialsScreen(
     var page by remember { mutableStateOf<MaterialsPage>(MaterialsPage.Home) }
     val progress by viewModel.progress.collectAsState()
     val activePackages by viewModel.activePackages.collectAsState()
+    val allLessonsOpen by viewModel.allLessonsOpen.collectAsState()
     var chosenKind by remember { mutableStateOf<ArabicKind?>(null) }
     val arabicKind = chosenKind ?: suggestedKind(progress, activePackages)
 
@@ -159,9 +161,14 @@ fun MaterialsScreen(
                                 onKind = { chosenKind = it },
                                 onLessons = { page = MaterialsPage.Lessons(arabicKind, it) }
                             )
-                            is MaterialsPage.Lessons -> CourseLessonsPage(current.kind, current.level, done) {
-                                page = MaterialsPage.Lesson(it, current)
-                            }
+                            is MaterialsPage.Lessons -> CourseLessonsPage(
+                                kind = current.kind,
+                                level = current.level,
+                                done = done,
+                                allOpen = allLessonsOpen != false,
+                                onLesson = { page = MaterialsPage.Lesson(it, current) },
+                                onPackages = onPackages
+                            )
                             MaterialsPage.Verbs -> VerbTrainerPage(
                                 width = width,
                                 kind = arabicKind,
@@ -196,6 +203,8 @@ fun MaterialsScreen(
                                 lesson = current.lesson,
                                 width = width,
                                 done = done,
+                                showPackageHint = allLessonsOpen == false,
+                                onPackages = onPackages,
                                 onGame = { page = MaterialsPage.Game(current.lesson, it, current) },
                                 onHomework = { task, isDone -> viewModel.setPracticeDone(task.id, isDone) }
                             )

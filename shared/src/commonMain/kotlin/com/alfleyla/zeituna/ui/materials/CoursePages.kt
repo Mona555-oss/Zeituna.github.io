@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextStyle
@@ -138,27 +139,63 @@ fun MaterialsHome(
 private class MaterialsPart(val icon: ImageVector, val title: String, val text: String, val note: String?, val onClick: () -> Unit)
 
 @Composable
-fun CourseLessonsPage(kind: ArabicKind, level: CourseLevel, done: Set<String>, onLesson: (CourseLesson) -> Unit) {
+fun CourseLessonsPage(
+    kind: ArabicKind,
+    level: CourseLevel,
+    done: Set<String>,
+    allOpen: Boolean,
+    onLesson: (CourseLesson) -> Unit,
+    onPackages: () -> Unit
+) {
     Text("${kind.title}, level ${level.name}", fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
     Text("Use these pages after each lesson with your teacher.", fontSize = 16.sp, color = SoftText, modifier = Modifier.padding(top = 4.dp, bottom = 18.dp))
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         lessonsFor(kind, level).forEach { lesson ->
+            val isOpen = allOpen || lesson.isFree
             Card(
                 elevation = 2.dp, shape = CardShape, border = CardBorder,
-                modifier = Modifier.fillMaxWidth().clickable { onLesson(lesson) }
+                modifier = Modifier.fillMaxWidth().clickable { if (isOpen) onLesson(lesson) else onPackages() }
             ) {
                 Row(modifier = Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(lesson.number.toString(), fontSize = 34.sp, fontWeight = FontWeight.Bold, color = TurquoisePrimary)
                     Column(modifier = Modifier.weight(1f).padding(start = 18.dp)) {
                         Text(lesson.title, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
                         Text(lesson.summary, fontSize = 15.sp, lineHeight = 21.sp, color = SoftText, modifier = Modifier.padding(top = 2.dp))
-                        Text(practiceLine(listOf(lesson), done), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TurquoisePrimary, modifier = Modifier.padding(top = 8.dp))
+                        Text(
+                            if (isOpen) practiceLine(listOf(lesson), done) else "Comes with a lesson package. See the packages",
+                            fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = TurquoisePrimary,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
+                    }
+                    if (!isOpen) {
+                        Icon(
+                            Icons.Default.Lock, contentDescription = "Locked", tint = SoftText,
+                            modifier = Modifier.padding(start = 12.dp).size(24.dp)
+                        )
                     }
                 }
             }
         }
     }
     Text("More lessons are coming soon.", fontSize = 16.sp, color = SoftText, modifier = Modifier.padding(top = 20.dp))
+}
+
+/** Shown in the free lesson to students without a package. */
+@Composable
+private fun PackageHint(onPackages: () -> Unit) {
+    Card(
+        elevation = 0.dp, shape = CardShape, backgroundColor = TurquoisePrimary.copy(alpha = 0.12f).compositeOver(Color.White),
+        modifier = Modifier.fillMaxWidth().padding(top = 24.dp)
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Text("Do you like this lesson?", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
+            Text(
+                "This one is free. Book a lesson package and all the other lessons open too, together with live lessons with your teacher.",
+                fontSize = 16.sp, lineHeight = 23.sp, color = TurquoiseDark, modifier = Modifier.padding(top = 4.dp)
+            )
+            GameButton("See the packages", onClick = onPackages)
+        }
+    }
 }
 
 enum class LessonGame(val title: String, val text: String) {
@@ -178,6 +215,8 @@ fun LessonPage(
     lesson: CourseLesson,
     width: Dp,
     done: Set<String>,
+    showPackageHint: Boolean,
+    onPackages: () -> Unit,
     onGame: (LessonGame) -> Unit,
     onHomework: (HomeworkTask, Boolean) -> Unit
 ) {
@@ -203,6 +242,8 @@ fun LessonPage(
             }
         }
     }
+
+    if (showPackageHint) PackageHint(onPackages)
 
     SectionTitle("Homework")
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {

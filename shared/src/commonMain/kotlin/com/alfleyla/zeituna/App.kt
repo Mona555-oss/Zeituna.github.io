@@ -291,6 +291,12 @@ fun App() {
             Screen.Materials -> {
                 MaterialsScreen(
                     viewModel = profileViewModel,
+                    onPackages = {
+                        selectedBookingId = null
+                        appliedDiscount = 0.0
+                        appliedPromoCode = null
+                        currentScreen = Screen.Booking
+                    },
                     onBack = { if (openedFromHome) backToHome() else currentScreen = Screen.Dashboard }
                 )
             }

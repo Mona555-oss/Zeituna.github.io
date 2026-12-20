@@ -22,6 +22,7 @@ private val goodbye = Phrase("مَعَ السَّلَامَةِ", "maʿa s-salaa
 private val lesson1 = CourseLesson(
     id = "arb-a1-1",
     number = 1,
+    isFree = true,
     title = "Marḥaban! Meeting someone new",
     summary = "Say hello, give your name and say where you are from.",
     phrases = listOf(
