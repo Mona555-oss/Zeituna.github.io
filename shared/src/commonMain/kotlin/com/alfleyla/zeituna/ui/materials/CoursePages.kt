@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alfleyla.zeituna.data.bookLine
 import com.alfleyla.zeituna.data.ArabicKind
 import com.alfleyla.zeituna.data.CourseLesson
 import com.alfleyla.zeituna.data.CourseLevel
@@ -245,6 +246,9 @@ fun LessonPage(
     Text("Lesson ${lesson.number}", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TurquoisePrimary)
     Text(lesson.title, fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
     Text(lesson.summary, fontSize = 16.sp, lineHeight = 23.sp, color = SoftText, modifier = Modifier.padding(top = 4.dp))
+    bookLine(lesson.id)?.let {
+        Text(it, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, color = TurquoisePrimary, modifier = Modifier.padding(top = 6.dp))
+    }
 
     SectionTitle("Games")
     CardGrid(LessonGame.entries, if (columns == 2) 3 else 1) { game, modifier ->

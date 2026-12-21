@@ -14,13 +14,28 @@ enum class CourseLevel(val title: String, val goal: String) {
     val isLast get() = this == entries.last()
     val next get() = entries.getOrNull(ordinal + 1)
 
-    /** One book for each level, until the last one, which is all conversation. */
+    /**
+     * The book for this level, until the last one, which is all conversation.
+     * Egyptian has one Kallimni ʿArabi book a level. Fusha follows one book, Complete Arabic
+     * (Teach Yourself), in parts, up to B1.
+     */
     fun book(kind: ArabicKind): String? = when {
         isLast -> null
         kind == ArabicKind.Egyptian -> "Book ${ordinal + 1}: Kallimni ʿArabi"
-        else -> "Book ${ordinal + 1}"
+        else -> fushaUnits[this]?.let { "Complete Arabic, Units $it" }
     }
 }
+
+private val fushaUnits = mapOf(CourseLevel.A1 to "1–6", CourseLevel.A2 to "7–11", CourseLevel.B1 to "12–16")
+
+/** Where each Fusha lesson is in Complete Arabic. We only name the unit and never copy the book. */
+private val fushaLessonUnits = mapOf(
+    "arb-a1-1" to "Units 1–3",
+    "arb-a1-2" to "Unit 5",
+    "arb-a1-3" to "Unit 10, for more practice"
+)
+
+fun bookLine(lessonId: String): String? = fushaLessonUnits[lessonId]?.let { "Goes with Complete Arabic, $it" }
 
 fun StudentProgress.courseLevel() = CourseLevel.entries.firstOrNull { it.name == level } ?: CourseLevel.A1
 
