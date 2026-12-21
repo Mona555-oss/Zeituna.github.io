@@ -33,7 +33,8 @@ private val fushaLessonUnits = mapOf(
     "arb-a1-1" to "Units 1–3",
     "arb-a1-2" to "Unit 5",
     "arb-a1-3" to "Unit 10, for more practice",
-    "arb-a1-4" to "Unit 4"
+    "arb-a1-4" to "Unit 4",
+    "arb-a1-5" to "Unit 6"
 )
 
 fun bookLine(lessonId: String): String? = fushaLessonUnits[lessonId]?.let { "Goes with Complete Arabic, $it" }
