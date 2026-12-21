@@ -1,8 +1,9 @@
 // Supabase Edge Function "lesson-emails"
 //
 // Sends the emails waiting in the lesson_emails table through Resend
-// (resend.com). The database calls it when a lesson is booked or cancelled
-// and every 5 minutes while something is waiting. It takes no input, so
+// (resend.com). The database calls it when a lesson is booked or cancelled,
+// when a lesson reminder is due (about a day before), and every 5 minutes
+// while something is waiting. It takes no input, so
 // calling it can only send what is already waiting, and each email once.
 //
 // Secrets (Supabase -> Edge Functions -> Secrets):
@@ -26,10 +27,11 @@ const admin = createClient(
 type Waiting = {
   id: string;
   lesson_id: string;
-  event: "booked" | "cancelled";
+  event: "booked" | "cancelled" | "reminder";
   recipient: "student" | "teacher";
   cancelled_by: "student" | "teacher" | null;
   attempts: number;
+  lesson_starts_at: string | null;   // reminders only: the start time they were made for
 };
 
 const reply = (body: Record<string, unknown>) =>
@@ -70,6 +72,10 @@ async function build(mail: Waiting) {
   const { data: lesson, error } = await admin.from("Bookings").select("*").eq("id", mail.lesson_id).maybeSingle();
   if (error) throw new Error(error.message);
   if (!lesson) return null;
+  if (mail.event === "reminder" && (lesson.status !== "scheduled" || new Date(lesson.starts_at) <= new Date() ||
+      (mail.lesson_starts_at && new Date(lesson.starts_at).getTime() !== new Date(mail.lesson_starts_at).getTime()))) {
+    return "skip";   // cancelled, moved or already started: no reminder
+  }
 
   const { data: student } = await admin.from("profiles").select("id, email, full_name, time_zone")
     .eq("id", lesson.user_id).maybeSingle();
@@ -92,9 +98,12 @@ async function build(mail: Waiting) {
   const reason = mail.event === "cancelled" ? String(lesson.unschedule_reason ?? "").trim().slice(0, 500) : "";
 
   const booked = mail.event === "booked";
-  const title = booked ? (toTeacher ? "New lesson booked" : "Your lesson is booked") : "Lesson cancelled";
+  const reminder = mail.event === "reminder";
+  const title = reminder ? "Lesson reminder" : booked ? (toTeacher ? "New lesson booked" : "Your lesson is booked") : "Lesson cancelled";
   let intro: string;
-  if (booked) {
+  if (reminder) {
+    intro = toTeacher ? `You have a lesson with ${studentName} soon.` : `This is a reminder of your lesson with ${teacherName}.`;
+  } else if (booked) {
     intro = toTeacher ? `${studentName} booked a lesson with you.` : `Your lesson with ${teacherName} is confirmed.`;
   } else if (mail.cancelled_by === mail.recipient) {
     intro = toTeacher ? `You cancelled your lesson with ${studentName}.` : `You cancelled your lesson with ${teacherName}.`;
@@ -109,7 +118,11 @@ async function build(mail: Waiting) {
     : lesson.cancel_result === "none"
     ? "It was cancelled shortly before the start, so the lesson is not returned."
     : "The lesson is back in your course. You can choose a new time on your dashboard.";
-  const closing = booked
+  const closing = reminder
+    ? (toTeacher
+      ? "You can see all your lessons on your dashboard."
+      : "The lesson is on Zoom, unless you agreed on Google Meet with your teacher. Have your camera and microphone ready. If you cannot come, please unschedule the lesson on your dashboard as soon as possible.")
+    : booked
     ? (toTeacher ? "You can see all your lessons on your dashboard." : "You can see or unschedule your lesson on your dashboard.")
     : (toTeacher ? "This time is free again in your calendar." : returned);
 
@@ -140,6 +153,7 @@ ${rows.map(([k, v]) => `<tr><td style="padding:6px 12px 6px 0;color:#777;vertica
 
 async function send(mail: Waiting, apiKey: string) {
   const message = await build(mail);
+  if (message === "skip") return "skipped: the lesson was cancelled, moved or has started";
   if (!message) return "failed: no lesson or no email address";
   const replyTo = Deno.env.get("EMAIL_REPLY_TO");
   const res = await fetch("https://api.resend.com/emails", {

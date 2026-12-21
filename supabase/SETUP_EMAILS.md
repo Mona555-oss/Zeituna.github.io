@@ -58,3 +58,25 @@ clearly labelled.
 ## Turning emails off
 Run this in the SQL Editor: `drop trigger zt_lesson_emails on public."Bookings";`
 To turn them on again, run the script from step 5 again.
+
+## Lesson reminders
+About a day before each lesson, the student and the teacher each get a
+reminder email, in their own time zone. The student's reminder says the lesson
+is on Zoom (or Google Meet, if agreed) and asks them to unschedule it on the
+dashboard if they cannot come.
+
+There is no reminder when the lesson was booked less than 24 hours before it
+starts (the booking email is enough), when it starts in less than an hour, or
+when it was cancelled or moved after the reminder was prepared.
+
+To set it up, **in this order**:
+1. **Edge Functions → lesson-emails → Code**: replace everything with the new
+   `supabase/functions/lesson-emails/index.ts` and click **Deploy**.
+2. **SQL Editor**: paste `supabase/migrations/20261229_lesson_reminders.sql` → **Run**.
+
+The order matters: the old function does not know reminders.
+
+**Table Editor → lesson_emails** shows reminders with event `reminder`.
+
+To turn reminders off: `select cron.unschedule('zeituna-lesson-reminders');`
+To turn them on again, run the script from step 2 again.
