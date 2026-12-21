@@ -251,6 +251,15 @@
         .scene img { width: 40%; height: auto; margin-right: -3%; position: relative; z-index: 1; }
         .scene svg { width: 66%; height: auto; margin-bottom: 10px; }
 
+        /* ---------- What students say ---------- */
+        .reviews { background: var(--ground); }
+        .reviews .quotes { list-style: none; margin-top: 26px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px; }
+        .reviews .quotes:empty { display: none; }
+        .reviews blockquote { background: var(--paper); border: 2px solid var(--line); border-radius: 18px; padding: 22px 24px; height: 100%; }
+        .reviews blockquote p { color: var(--ink); }
+        .reviews blockquote footer { padding: 0; margin-top: 12px; font-size: 15px; font-weight: 700; color: var(--coffee); }
+        .reviews .actions { margin-top: 28px; }
+
         /* ---------- Questions ---------- */
         .faq { background: var(--paper); }
         .faq .list { margin-top: 22px; max-width: 46em; }
@@ -447,6 +456,21 @@
                             <p class="level">Coming soon</p>
                         </li>
                     </ul>
+                </div>
+            </section>
+
+            <section class="section reviews" id="reviews" aria-labelledby="reviews-title">
+                <div class="wrap">
+                    <h2 id="reviews-title">What students say</h2>
+                    <p class="lead">Read what students wrote about my lessons on italki and Verbling.</p>
+                    <!-- Quotes from Zeituna students, only with their permission. Copy one <li> for each:
+                    <li><blockquote><p>“The words of the student.”</p><footer>Name, Country · Egyptian Arabic</footer></blockquote></li>
+                    -->
+                    <ul class="quotes"></ul>
+                    <div class="actions">
+                        <a class="button" href="https://www.italki.com/en/teacher/1867580" target="_blank" rel="noopener">See my reviews on italki</a>
+                        <a class="button plain" href="https://www.verbling.com/teachers/monaali" target="_blank" rel="noopener">See my reviews on Verbling</a>
+                    </div>
                 </div>
             </section>
 
