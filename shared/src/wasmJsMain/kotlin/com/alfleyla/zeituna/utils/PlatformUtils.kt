@@ -125,6 +125,31 @@ actual fun platformOnAddressChange(onChange: () -> Unit) {
     window.addEventListener("hashchange", { onChange() })
 }
 
+// The page runs in a sandboxed frame without allow-same-origin, so it cannot read the login or the website.
+private fun showHtmlJS(html: String, title: String): Unit = js("""{
+    var old = document.getElementById('zt-lesson'); if (old) old.remove();
+    var box = document.createElement('div'); box.id = 'zt-lesson';
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', title);
+    box.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#fff;display:flex;flex-direction:column';
+    var bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;align-items:center;gap:12px;padding:8px 12px;background:#556B2F;color:#fff;font:600 16px system-ui,sans-serif';
+    var btn = document.createElement('button'); btn.textContent = '\u2190 Back';
+    btn.style.cssText = 'font:inherit;color:#fff;background:transparent;border:1px solid rgba(255,255,255,.6);border-radius:8px;padding:8px 16px;cursor:pointer;min-height:44px';
+    var name = document.createElement('span'); name.textContent = title;
+    name.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    var close = function() { box.remove(); document.removeEventListener('keydown', onKey, true); };
+    var onKey = function(e) { if (e.key === 'Escape') close(); };
+    btn.onclick = close; document.addEventListener('keydown', onKey, true);
+    bar.appendChild(btn); bar.appendChild(name);
+    var frame = document.createElement('iframe');
+    frame.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
+    frame.title = title; frame.style.cssText = 'flex:1;border:0;width:100%;background:#fff';
+    frame.srcdoc = html;
+    box.appendChild(bar); box.appendChild(frame); document.body.appendChild(box); btn.focus();
+}""")
+
+actual fun platformShowHtml(html: String, title: String) = showHtmlJS(html, title)
+
 actual fun platformPickFile(allowedExtensions: List<String>, onResult: (ByteArray?, String?) -> Unit) {
     val input = document.createElement("input") as HTMLInputElement
     input.type = "file"

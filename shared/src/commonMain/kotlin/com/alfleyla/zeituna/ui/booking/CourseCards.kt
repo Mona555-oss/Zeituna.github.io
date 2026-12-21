@@ -1,7 +1,10 @@
 package com.alfleyla.zeituna.ui.booking
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.*
@@ -52,6 +55,19 @@ fun ServiceCard(service: LessonService, discount: Double, modifier: Modifier, on
                 color = TurquoisePrimary,
                 modifier = Modifier.padding(top = 4.dp)
             )
+            if (service.count > 1 && !service.is_trial) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 10.dp).clip(RoundedCornerShape(50))
+                        .background(TurquoisePrimary.copy(alpha = 0.1f)).padding(horizontal = 10.dp, vertical = 3.dp)
+                ) {
+                    Icon(Icons.Default.Favorite, contentDescription = null, tint = TurquoisePrimary, modifier = Modifier.size(14.dp))
+                    Text(
+                        "Personal lessons included", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TurquoisePrimary,
+                        modifier = Modifier.padding(start = 6.dp)
+                    )
+                }
+            }
             service.description?.trim()?.takeIf { it.isNotEmpty() }?.let {
                 Text(
                     text = it,

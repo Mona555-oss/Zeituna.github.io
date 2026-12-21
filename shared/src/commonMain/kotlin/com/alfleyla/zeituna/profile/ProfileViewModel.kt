@@ -7,6 +7,9 @@ import com.alfleyla.zeituna.data.SupabaseClientObj
 import com.alfleyla.zeituna.data.CourseLibrary
 import com.alfleyla.zeituna.data.LessonRepository
 import com.alfleyla.zeituna.data.LessonsState
+import com.alfleyla.zeituna.data.PersonalLesson
+import com.alfleyla.zeituna.data.PersonalLessonRepository
+import com.alfleyla.zeituna.utils.platformShowHtml
 import com.alfleyla.zeituna.data.models.*
 import com.alfleyla.zeituna.utils.platformGetCurrentUrl
 import com.alfleyla.zeituna.utils.platformGetSessionData
@@ -306,6 +309,36 @@ class ProfileViewModel : ViewModel() {
                 platformLog("ProfileVM", "Credits not loaded: ${e.message}", true)
                 null
             }
+        }
+    }
+
+    /** The student's personal lessons. Null while loading or when they could not be loaded. */
+    private val _personalLessons = MutableStateFlow<List<PersonalLesson>?>(null)
+    val personalLessons: StateFlow<List<PersonalLesson>?> = _personalLessons
+    private val _personalFailed = MutableStateFlow(false)
+    val personalFailed: StateFlow<Boolean> = _personalFailed
+    private val _personalMessage = MutableStateFlow<String?>(null)
+    val personalMessage: StateFlow<String?> = _personalMessage
+
+    fun loadPersonalLessons() {
+        if (SupabaseClientObj.client.auth.currentUserOrNull() == null) return
+        viewModelScope.launch {
+            _personalFailed.value = false
+            try {
+                _personalLessons.value = PersonalLessonRepository.mine()
+            } catch (e: Exception) {
+                platformLog("ProfileVM", "Personal lessons not loaded: ${e.message}", true)
+                if (_personalLessons.value == null) _personalFailed.value = true
+            }
+        }
+    }
+
+    fun openPersonalLesson(lesson: PersonalLesson) {
+        _personalMessage.value = null
+        viewModelScope.launch {
+            PersonalLessonRepository.open(lesson.id)
+                .onSuccess { platformShowHtml(it, lesson.title) }
+                .onFailure { _personalMessage.value = it.message }
         }
     }
 

@@ -37,6 +37,9 @@ expect fun platformOnAddressChange(onChange: () -> Unit)
  */
 expect fun platformPickFile(allowedExtensions: List<String>, onResult: (ByteArray?, String?) -> Unit)
 
+/** Shows a lesson page over the website, with a Back button. Its scripts cannot reach the website or the login. */
+expect fun platformShowHtml(html: String, title: String)
+
 @Composable
 expect fun PlatformVerticalScrollbar(
     modifier: Modifier,

@@ -46,6 +46,7 @@ fun TeacherDashboardScreen(
     val isLoading by viewModel.isLoading.collectAsState()
     val students by viewModel.students.collectAsState()
     var levelOf by remember { mutableStateOf<TeacherStudent?>(null) }
+    var lessonsOf by remember { mutableStateOf<TeacherStudent?>(null) }
     
     val showReasonInput by viewModel.showReasonInput.collectAsState()
     val cancelTerms by viewModel.cancelTerms.collectAsState()
@@ -184,7 +185,7 @@ fun TeacherDashboardScreen(
                     if (students.isEmpty()) {
                         Text("Students appear here when they book with you, or when you add them by email.", modifier = Modifier.padding(vertical = 8.dp))
                     } else {
-                        students.forEach { student -> StudentLevelCard(student) { levelOf = student } }
+                        students.forEach { student -> StudentLevelCard(student, onLessons = { lessonsOf = student }) { levelOf = student } }
                     }
                 }
 
@@ -257,6 +258,8 @@ fun TeacherDashboardScreen(
                 )
             }
             
+            lessonsOf?.let { student -> PersonalLessonsDialog(student) { lessonsOf = null } }
+
             levelOf?.let { student ->
                 StudentLevelDialog(
                     student = student,

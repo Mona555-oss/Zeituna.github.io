@@ -1,5 +1,6 @@
 package com.alfleyla.zeituna.ui.dashboard
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -123,7 +124,7 @@ fun AddStudentBox(onAdd: (email: String, done: (error: String?) -> Unit) -> Unit
 }
 
 @Composable
-fun StudentLevelCard(student: TeacherStudent, onClick: () -> Unit) {
+fun StudentLevelCard(student: TeacherStudent, onLessons: () -> Unit, onClick: () -> Unit) {
     val levels = ArabicKind.entries.mapNotNull { kind ->
         student.progress.of(kind)?.let { "${kind.title} ${it.level}" + if (it.book_done) ", ready for the test" else "" }
     }
@@ -143,7 +144,16 @@ fun StudentLevelCard(student: TeacherStudent, onClick: () -> Unit) {
                     modifier = Modifier.padding(top = 4.dp)
                 )
             }
-            Text("Set level", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TurquoisePrimary, modifier = Modifier.padding(start = 12.dp))
+            Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 8.dp)) {
+                TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 44.dp)) {
+                    Text("Set level", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TurquoisePrimary)
+                }
+                OutlinedButton(
+                    onClick = onLessons, shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, TurquoisePrimary.copy(alpha = 0.5f)),
+                    modifier = Modifier.heightIn(min = 44.dp)
+                ) { Text("Lessons", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TurquoisePrimary) }
+            }
         }
     }
 }

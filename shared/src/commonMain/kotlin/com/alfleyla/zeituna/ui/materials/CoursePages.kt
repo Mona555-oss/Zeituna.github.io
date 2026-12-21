@@ -79,6 +79,9 @@ fun MaterialsHome(
     width: Dp,
     kind: ArabicKind,
     level: CourseLevel,
+    /** Null for teachers, who do not get this card. */
+    personalLessons: List<com.alfleyla.zeituna.data.PersonalLesson>?,
+    onMadeForYou: () -> Unit,
     onCourse: () -> Unit,
     onMedia: () -> Unit,
     onVerbs: () -> Unit
@@ -116,7 +119,15 @@ fun MaterialsHome(
     }
     Spacer(Modifier.height(14.dp))
 
-    val parts = listOf(
+    val parts = listOfNotNull(
+        personalLessons?.let { list ->
+            MaterialsPart(
+                Icons.Default.Favorite, "Made for you",
+                "Lessons and games your teacher prepares just for you, about your life and interests.",
+                when (list.size) { 0 -> "Comes after your classes"; 1 -> "1 lesson"; else -> "${list.size} lessons" },
+                onMadeForYou
+            )
+        },
         MaterialsPart(Icons.Default.PlayArrow, "Learn with media", "Watch short videos, answer the questions and earn discounts.", null, onMedia),
         MaterialsPart(Icons.Default.Star, "Verb trainer", "Learn everyday verbs in the present and the past, with games.", "${a1Verbs.size} verbs, Egyptian and Fusha", onVerbs)
     )

@@ -61,6 +61,10 @@ actual fun platformPickFile(allowedExtensions: List<String>, onResult: (ByteArra
     // File picking on Android is handled by Intents in Activity/Fragment
 }
 
+actual fun platformShowHtml(html: String, title: String) {
+    // Personal lessons open on the website only
+}
+
 @Composable
 actual fun PlatformVerticalScrollbar(modifier: Modifier, scrollState: ScrollState) {
     // Android uses native scrollbars or none for this type of UI

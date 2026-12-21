@@ -58,6 +58,10 @@ private sealed interface MaterialsPage {
         override val title = "My path"
         override val parent = Home
     }
+    data object MadeForYou : MaterialsPage {
+        override val title = "Made for you"
+        override val parent = Home
+    }
     data object Media : MaterialsPage {
         override val title = "Learn with media"
         override val parent = Home
@@ -116,12 +120,16 @@ fun MaterialsScreen(
     val activePackages by viewModel.activePackages.collectAsState()
     val library by viewModel.library.collectAsState()
     val lessonsState by viewModel.lessonsState.collectAsState()
+    val personalLessons by viewModel.personalLessons.collectAsState()
+    val personalFailed by viewModel.personalFailed.collectAsState()
+    val personalMessage by viewModel.personalMessage.collectAsState()
     var chosenKind by remember { mutableStateOf<ArabicKind?>(null) }
     val arabicKind = chosenKind ?: suggestedKind(progress, activePackages)
 
     LaunchedEffect(Unit) {
         viewModel.fetchMaterials()
         viewModel.loadCourseLessons()
+        viewModel.loadPersonalLessons()
     }
 
     Scaffold(
@@ -150,6 +158,8 @@ fun MaterialsScreen(
                                 width = width,
                                 kind = arabicKind,
                                 level = progress.of(arabicKind)?.courseLevel() ?: CourseLevel.A1,
+                                personalLessons = if (profile?.role == "teacher") null else personalLessons ?: emptyList(),
+                                onMadeForYou = { page = MaterialsPage.MadeForYou },
                                 onCourse = { page = MaterialsPage.Course },
                                 onMedia = { page = MaterialsPage.Media },
                                 onVerbs = { page = MaterialsPage.Verbs }
@@ -204,6 +214,14 @@ fun MaterialsScreen(
                             MaterialsPage.VerbPairs -> VerbMatchGame(arabicKind) { page = MaterialsPage.Verbs }
                             MaterialsPage.MixedVerbs -> MixedVerbsGame(arabicKind) { page = MaterialsPage.Verbs }
                             MaterialsPage.Media -> {}
+                            MaterialsPage.MadeForYou -> MadeForYouPage(
+                                lessons = personalLessons,
+                                failed = personalFailed,
+                                message = personalMessage,
+                                onOpen = { viewModel.openPersonalLesson(it) },
+                                onPackages = onPackages,
+                                onRetry = { viewModel.loadPersonalLessons() }
+                            )
                             is MaterialsPage.Lesson -> LessonPage(
                                 lesson = current.lesson,
                                 width = width,
