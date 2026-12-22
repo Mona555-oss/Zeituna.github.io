@@ -37,7 +37,17 @@ private val fushaLessonUnits = mapOf(
     "arb-a1-5" to "Unit 6"
 )
 
-fun bookLine(lessonId: String): String? = fushaLessonUnits[lessonId]?.let { "Goes with Complete Arabic, $it" }
+/** Where each Egyptian lesson is in Kallimni ʿArabi. Lesson 2 (family) is an extra topic, not in Book 1. */
+private val egyptianLessonModules = mapOf(
+    "arz-a1-1" to "Module 1",
+    "arz-a1-3" to "Module 7",
+    "arz-a1-4" to "Modules 3 and 7",
+    "arz-a1-5" to "Modules 5 and 6"
+)
+
+fun bookLine(lessonId: String): String? =
+    fushaLessonUnits[lessonId]?.let { "Goes with Complete Arabic, $it" }
+        ?: egyptianLessonModules[lessonId]?.let { "Goes with Kallimni ʿArabi, $it" }
 
 fun StudentProgress.courseLevel() = CourseLevel.entries.firstOrNull { it.name == level } ?: CourseLevel.A1
 
