@@ -249,6 +249,14 @@ fun LessonPage(
     bookLine(lesson.id)?.let {
         Text(it, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, color = TurquoisePrimary, modifier = Modifier.padding(top = 6.dp))
     }
+    lesson.note?.takeIf { it.isNotBlank() }?.let { note ->
+        Card(elevation = 2.dp, shape = CardShape, border = CardBorder, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text("Before you start", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
+                Text(note, fontSize = 16.sp, lineHeight = 24.sp, color = SoftText, modifier = Modifier.padding(top = 6.dp))
+            }
+        }
+    }
 
     SectionTitle("Games")
     CardGrid(LessonGame.entries, if (columns == 2) 3 else 1) { game, modifier ->

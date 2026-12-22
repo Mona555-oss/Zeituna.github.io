@@ -30,7 +30,8 @@ private data class LessonContent(
     val pairs: List<Phrase>,
     val situations: List<SituationQuestion>,
     val wordOrder: List<WordOrderQuestion>,
-    val homework: List<HomeworkTask>
+    val homework: List<HomeworkTask>,
+    val note: String? = null
 )
 
 private val lessonJson = Json { ignoreUnknownKeys = true }
@@ -49,6 +50,7 @@ private fun PaidLesson.toCourseLesson(): CourseLesson {
         situations = text?.situations.orEmpty(),
         wordOrder = text?.wordOrder.orEmpty(),
         homework = text?.homework.orEmpty(),
+        note = text?.note,
         isLocked = text == null
     )
 }

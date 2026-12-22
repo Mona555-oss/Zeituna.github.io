@@ -42,6 +42,8 @@ data class CourseLesson(
     val situations: List<SituationQuestion>,
     val wordOrder: List<WordOrderQuestion>,
     val homework: List<HomeworkTask>,
+    /** A short explanation shown at the top of the lesson, before the games. */
+    val note: String? = null,
     /** True when it comes with a lesson package the student does not have. We then only know its title. */
     val isLocked: Boolean = false
 ) {
