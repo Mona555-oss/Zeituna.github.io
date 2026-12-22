@@ -42,7 +42,8 @@ private val egyptianLessonModules = mapOf(
     "arz-a1-1" to "Module 1",
     "arz-a1-3" to "Module 7",
     "arz-a1-4" to "Modules 3 and 7",
-    "arz-a1-5" to "Modules 5 and 6"
+    "arz-a1-5" to "Modules 5 and 6",
+    "arz-a1-6" to "Modules 2 and 3"
 )
 
 fun bookLine(lessonId: String): String? =
