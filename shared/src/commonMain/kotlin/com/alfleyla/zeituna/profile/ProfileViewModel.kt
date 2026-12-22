@@ -452,10 +452,11 @@ class ProfileViewModel : ViewModel() {
         answers: List<String>, 
         code: String, 
         discount: Double, 
-        videoData: ByteArray, 
-        videoName: String,
+        videoData: ByteArray?,
+        videoName: String?,
         thumbnailData: ByteArray? = null,
-        thumbnailName: String? = null
+        thumbnailName: String? = null,
+        scene: com.alfleyla.zeituna.data.FilmScene? = null
     ) {
         viewModelScope.launch {
             _isLoading.value = true
@@ -464,11 +465,14 @@ class ProfileViewModel : ViewModel() {
                 val cleanLang = language.replace(" ", "_")
                 val cleanSub = subject.replace(" ", "_")
                 
-                // Upload Video
-                val videoBucket = SupabaseClientObj.client.storage["quiz-videos"]
-                val videoPath = "$cleanLang/${cleanSub}_${timestamp}_$videoName"
-                videoBucket.upload(videoPath, videoData)
-                val videoUrl = videoBucket.publicUrl(videoPath)
+                // Upload the video file. A film scene stays on YouTube instead.
+                var videoUrl = ""
+                if (scene == null && videoData != null && videoName != null) {
+                    val videoBucket = SupabaseClientObj.client.storage["quiz-videos"]
+                    val videoPath = "$cleanLang/${cleanSub}_${timestamp}_$videoName"
+                    videoBucket.upload(videoPath, videoData)
+                    videoUrl = videoBucket.publicUrl(videoPath)
+                }
 
                 // Upload Thumbnail if provided
                 var thumbnailUrl: String? = null
@@ -487,8 +491,17 @@ class ProfileViewModel : ViewModel() {
                     questions = questions, 
                     options = options, 
                     answers = answers, 
-                    code = code, 
-                    discount = discount
+                    code = code,
+                    discount = discount,
+                    youtube_id = scene?.youtubeId,
+                    start_seconds = scene?.startSeconds,
+                    end_seconds = scene?.endSeconds,
+                    film_title = scene?.title?.ifBlank { null },
+                    film_year = scene?.year,
+                    film_director = scene?.director?.ifBlank { null },
+                    film_stars = scene?.stars?.ifBlank { null },
+                    film_about = scene?.about?.ifBlank { null },
+                    scene_lines = scene?.lines ?: emptyList()
                 )
                 SupabaseClientObj.client.postgrest["promo_codes"].insert(promo)
                 

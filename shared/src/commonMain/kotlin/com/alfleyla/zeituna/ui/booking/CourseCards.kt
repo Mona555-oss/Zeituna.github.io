@@ -168,9 +168,9 @@ fun PromoCodeCard(
 fun EarnDiscountCard(modifier: Modifier, onClick: () -> Unit) {
     Card(elevation = 2.dp, shape = CardShape, border = CardBorder, modifier = modifier) {
         Column(modifier = Modifier.padding(20.dp)) {
-            Text("Earn a discount", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
+            Text("Get a discount", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
             Text(
-                text = "Watch a short video and answer three questions to receive a promo code.",
+                text = "Watch a short film scene and answer three questions to get a discount code.",
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
                 color = SoftText,

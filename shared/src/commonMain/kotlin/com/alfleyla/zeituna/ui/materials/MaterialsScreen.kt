@@ -5,6 +5,7 @@ import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -31,6 +32,11 @@ import com.alfleyla.zeituna.data.ArabicKind
 import com.alfleyla.zeituna.data.CourseLesson
 import com.alfleyla.zeituna.data.CourseLevel
 import com.alfleyla.zeituna.data.Verb
+import com.alfleyla.zeituna.data.cardPicture
+import com.alfleyla.zeituna.data.dollars
+import com.alfleyla.zeituna.data.formatSceneTime
+import com.alfleyla.zeituna.data.isFilmScene
+import com.alfleyla.zeituna.data.playUrl
 import com.alfleyla.zeituna.data.courseLevel
 import com.alfleyla.zeituna.data.of
 import com.alfleyla.zeituna.data.suggestedKind
@@ -371,13 +377,13 @@ fun MaterialCard(
                     .background(if (isUsed) Color.Gray.copy(alpha = 0.2f) else TurquoisePrimary.copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center
             ) {
-                if (!promo.thumbnail.isNullOrBlank()) {
+                if (promo.cardPicture != null) {
                     var isImageLoading by remember { mutableStateOf(true) }
                     var isImageError by remember { mutableStateOf(false) }
 
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         AsyncImage(
-                            model = promo.thumbnail,
+                            model = promo.cardPicture,
                             contentDescription = "Thumbnail",
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop,
@@ -424,7 +430,7 @@ fun MaterialCard(
                         shape = RoundedCornerShape(4.dp)
                     ) {
                         Text(
-                            text = "EARN $${promo.discount}",
+                            text = "${dollars(promo.discount)} OFF",
                             color = Color.White,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
@@ -464,6 +470,9 @@ fun MaterialCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 
+                filmLine(promo)?.let {
+                    Text(it, fontSize = 13.sp, color = Color.Gray, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                }
                 if (isUsed) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -532,12 +541,23 @@ fun PromoQuizDialog(
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    VideoPlayer(url = promo.video_url ?: "", modifier = Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(8.dp)))
+                    VideoPlayer(url = promo.playUrl, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp)))
+                    if (promo.isFilmScene) {
+                        Text(
+                            "The film plays from its owner's YouTube channel.",
+                            fontSize = 12.sp,
+                            color = Color.Gray,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+                        )
+                    }
                     Spacer(modifier = Modifier.height(16.dp))
+                    AboutTheFilm(promo)
+                    SceneLines(promo)
 
                     if (isCorrect) {
                         Text(
-                            text = "Correct! 🎉\n\nUse code: ${promo.code ?: ""}\nto get $${promo.discount} off!",
+                            text = "Correct! 🎉\n\nUse code: ${promo.code ?: ""}\nto get ${dollars(promo.discount)} off!",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,
@@ -651,6 +671,79 @@ fun QuizOptionGroup(
                     RadioButton(selected = isSelected, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = TurquoisePrimary))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(text = option, fontSize = 14.sp, color = if (isSelected) TurquoiseDark else Color.Black)
+                }
+            }
+        }
+    }
+}
+
+/** "Bab el-Hadid (1958) · scene 1:20–2:30" under the title of a film scene. */
+private fun filmLine(promo: PromoCode): String? {
+    if (!promo.isFilmScene) return null
+    val film = listOfNotNull(
+        promo.film_title?.takeIf { it.isNotBlank() },
+        promo.film_year?.let { "($it)" }
+    ).joinToString(" ")
+    val start = promo.start_seconds
+    val end = promo.end_seconds
+    val scene = if (start != null && end != null) "scene ${formatSceneTime(start)}–${formatSceneTime(end)}" else null
+    return listOf(film, scene.orEmpty()).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { null }
+}
+
+/** The title, year, director and actors of the film, and why it matters. */
+@Composable
+private fun AboutTheFilm(promo: PromoCode) {
+    val title = promo.film_title?.takeIf { it.isNotBlank() } ?: return
+    Card(
+        elevation = 0.dp,
+        backgroundColor = TurquoisePrimary.copy(alpha = 0.06f),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text("About the film", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TurquoisePrimary)
+            Text(
+                listOfNotNull(title, promo.film_year?.let { "($it)" }).joinToString(" "),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = TurquoiseDark,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+            promo.film_director?.takeIf { it.isNotBlank() }?.let {
+                Text("Director: $it", fontSize = 14.sp, color = Color.DarkGray, modifier = Modifier.padding(top = 6.dp))
+            }
+            promo.film_stars?.takeIf { it.isNotBlank() }?.let {
+                Text("Starring: $it", fontSize = 14.sp, color = Color.DarkGray, modifier = Modifier.padding(top = 2.dp))
+            }
+            promo.film_about?.takeIf { it.isNotBlank() }?.let {
+                Text(it, fontSize = 14.sp, lineHeight = 21.sp, color = Color.DarkGray, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+    }
+}
+
+/** What the people in the scene say, in Arabic, with the English under a button. */
+@Composable
+private fun SceneLines(promo: PromoCode) {
+    val lines = promo.scene_lines.orEmpty().filter { it.arabic.isNotBlank() }
+    if (lines.isEmpty()) return
+    var showEnglish by remember(promo.id) { mutableStateOf(false) }
+    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text("In the scene", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark, modifier = Modifier.weight(1f))
+            TextButton(onClick = { showEnglish = !showEnglish }) {
+                Text(if (showEnglish) "Hide English" else "Show English", color = TurquoisePrimary)
+            }
+        }
+        SelectionContainer {
+            Column {
+                lines.forEach { line ->
+                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        Text(line.arabic, fontSize = 18.sp, lineHeight = 28.sp, color = Color.Black, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+                        if (showEnglish && line.english.isNotBlank()) {
+                            Text(line.english, fontSize = 14.sp, lineHeight = 20.sp, color = Color.Gray, modifier = Modifier.fillMaxWidth())
+                        }
+                    }
                 }
             }
         }

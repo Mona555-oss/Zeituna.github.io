@@ -129,7 +129,7 @@ fun MaterialsHome(
                 onMadeForYou
             )
         },
-        MaterialsPart(Icons.Default.PlayArrow, "Learn with media", "Watch short videos, answer the questions and earn discounts.", null, onMedia),
+        MaterialsPart(Icons.Default.PlayArrow, "Learn with media", "Watch scenes from Egyptian films, answer three questions, and get a discount on your next lesson.", null, onMedia),
         MaterialsPart(Icons.Default.Star, "Verb trainer", "Learn everyday verbs in the present and the past, with games.", "${a1Verbs.size} verbs, Egyptian and Fusha", onVerbs)
     )
     CardGrid(parts, if (wide) 2 else 1) { part, modifier ->

@@ -1,5 +1,9 @@
 package com.alfleyla.zeituna.ui.dashboard
 
+import com.alfleyla.zeituna.data.FilmScene
+import com.alfleyla.zeituna.data.parseSceneLines
+import com.alfleyla.zeituna.data.parseSceneTime
+import com.alfleyla.zeituna.data.youTubeId
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.VerticalScrollbar
@@ -248,10 +252,10 @@ fun TeacherDashboardScreen(
             if (showCreateQuiz) {
                 CreateQuizDialog(
                     onDismiss = { showCreateQuiz = false },
-                    onSave = { subject, language, questions, options, answers, code, discount, videoData, videoName, thumbnailData, thumbnailName ->
+                    onSave = { subject, language, questions, options, answers, code, discount, videoData, videoName, thumbnailData, thumbnailName, scene ->
                         viewModel.createVideoQuiz(
-                            subject, language, questions, options, answers, code, discount, 
-                            videoData, videoName, thumbnailData, thumbnailName
+                            subject, language, questions, options, answers, code, discount,
+                            videoData, videoName, thumbnailData, thumbnailName, scene
                         )
                         showCreateQuiz = false
                     }
@@ -302,8 +306,18 @@ fun TeacherDashboardScreen(
 @Composable
 fun CreateQuizDialog(
     onDismiss: () -> Unit,
-    onSave: (String, String, List<String>, List<String>, List<String>, String, Double, ByteArray, String, ByteArray?, String?) -> Unit
+    onSave: (String, String, List<String>, List<String>, List<String>, String, Double, ByteArray?, String?, ByteArray?, String?, FilmScene?) -> Unit
 ) {
+    var youTubeLink by remember { mutableStateOf("") }
+    var sceneStart by remember { mutableStateOf("") }
+    var sceneEnd by remember { mutableStateOf("") }
+    var filmTitle by remember { mutableStateOf("") }
+    var filmYear by remember { mutableStateOf("") }
+    var filmDirector by remember { mutableStateOf("") }
+    var filmStars by remember { mutableStateOf("") }
+    var filmAbout by remember { mutableStateOf("") }
+    var sceneLinesText by remember { mutableStateOf("") }
+
     var subject by remember { mutableStateOf("") }
     var language by remember { mutableStateOf("") }
 
@@ -335,6 +349,11 @@ fun CreateQuizDialog(
     var thumbnailBytes by remember { mutableStateOf<ByteArray?>(null) }
 
     val scrollState = rememberScrollState()
+    val youTubeId = youTubeId(youTubeLink)
+    val startSeconds = parseSceneTime(sceneStart)
+    val endSeconds = parseSceneTime(sceneEnd)
+    val timesOk = (sceneStart.isBlank() || startSeconds != null) && (sceneEnd.isBlank() || endSeconds != null) &&
+        (startSeconds == null || endSeconds == null || sceneStart.isBlank() || sceneEnd.isBlank() || endSeconds > startSeconds)
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -386,8 +405,60 @@ fun CreateQuizDialog(
                         OutlinedTextField(value = code, onValueChange = { code = it.uppercase() }, label = { Text("Secret Promo Code") }, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(value = discount, onValueChange = { discount = it }, label = { Text("Discount Amount ($)") }, modifier = Modifier.fillMaxWidth())
                         
-                        Spacer(modifier = Modifier.height(24.dp))
-                        
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text("Film scene from YouTube", fontWeight = FontWeight.Bold, color = TurquoiseDark)
+                        Text(
+                            "Paste a link from the film owner's official YouTube channel. Then you don't need to upload a video.",
+                            fontSize = 13.sp, color = Color.Gray, modifier = Modifier.padding(top = 2.dp)
+                        )
+                        OutlinedTextField(
+                            value = youTubeLink, onValueChange = { youTubeLink = it },
+                            label = { Text("YouTube link") }, singleLine = true,
+                            isError = youTubeLink.isNotBlank() && youTubeId == null,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        if (youTubeLink.isNotBlank() && youTubeId == null) {
+                            Text("This doesn't look like a YouTube link.", fontSize = 12.sp, color = Color.Red)
+                        }
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            OutlinedTextField(
+                                value = sceneStart, onValueChange = { sceneStart = it },
+                                label = { Text("Scene starts (e.g. 1:20)") }, singleLine = true,
+                                isError = startSeconds == null && sceneStart.isNotBlank(),
+                                modifier = Modifier.weight(1f).padding(end = 4.dp)
+                            )
+                            OutlinedTextField(
+                                value = sceneEnd, onValueChange = { sceneEnd = it },
+                                label = { Text("Scene ends (e.g. 2:30)") }, singleLine = true,
+                                isError = (endSeconds == null && sceneEnd.isNotBlank()) || !timesOk,
+                                modifier = Modifier.weight(1f).padding(start = 4.dp)
+                            )
+                        }
+                        if (!timesOk) {
+                            Text("Write times as minutes:seconds, and the end after the start.", fontSize = 12.sp, color = Color.Red)
+                        }
+                        OutlinedTextField(value = filmTitle, onValueChange = { filmTitle = it }, label = { Text("Film title (e.g. Bab el-Hadid / Cairo Station)") }, modifier = Modifier.fillMaxWidth())
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            OutlinedTextField(
+                                value = filmYear, onValueChange = { filmYear = it.filter(Char::isDigit).take(4) },
+                                label = { Text("Year") }, singleLine = true,
+                                modifier = Modifier.width(110.dp).padding(end = 4.dp)
+                            )
+                            OutlinedTextField(value = filmDirector, onValueChange = { filmDirector = it }, label = { Text("Director") }, singleLine = true, modifier = Modifier.weight(1f).padding(start = 4.dp))
+                        }
+                        OutlinedTextField(value = filmStars, onValueChange = { filmStars = it }, label = { Text("Main actors") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = filmAbout, onValueChange = { filmAbout = it }, label = { Text("About the film: 2 or 3 sentences") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(
+                            value = sceneLinesText, onValueChange = { sceneLinesText = it },
+                            label = { Text("Lines of the scene: one per line, Arabic | English") },
+                            placeholder = { Text("إزيك؟ | How are you?") },
+                            minLines = 4, modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(if (youTubeId != null) "Or a video file (not needed with a YouTube link)" else "Or upload a video file", fontWeight = FontWeight.Bold, color = TurquoiseDark)
+                        Spacer(modifier = Modifier.height(8.dp))
+
                         // Video Picker
                         Button(
                             onClick = { 
@@ -450,12 +521,30 @@ fun CreateQuizDialog(
                     TextButton(onClick = onDismiss) { Text("Cancel", color = Color.Gray) }
                     Spacer(Modifier.width(12.dp))
                     Button(
-                        enabled = subject.isNotBlank() && language.isNotBlank() && code.isNotBlank() && videoBytes != null,
+                        enabled = subject.isNotBlank() && language.isNotBlank() && code.isNotBlank() && timesOk &&
+                            (youTubeId != null || (videoBytes != null && youTubeLink.isBlank())),
                         onClick = {
                             val questions = listOf(q1, q2, q3)
                             val options = listOf(q1o1, q1o2, q1o3, q2o1, q2o2, q2o3, q3o1, q3o2, q3o3)
                             val answers = listOf(a1, a2, a3)
-                            onSave(subject, language, questions, options, answers, code, discount.toDoubleOrNull() ?: 0.0, videoBytes!!, selectedVideoName, thumbnailBytes, selectedThumbnailName)
+                            val scene = youTubeId?.let {
+                                FilmScene(
+                                    youtubeId = it,
+                                    startSeconds = if (sceneStart.isBlank()) null else startSeconds,
+                                    endSeconds = if (sceneEnd.isBlank()) null else endSeconds,
+                                    title = filmTitle.trim(),
+                                    year = filmYear.toIntOrNull(),
+                                    director = filmDirector.trim(),
+                                    stars = filmStars.trim(),
+                                    about = filmAbout.trim(),
+                                    lines = parseSceneLines(sceneLinesText)
+                                )
+                            }
+                            onSave(
+                                subject, language, questions, options, answers, code, discount.toDoubleOrNull() ?: 0.0,
+                                if (scene == null) videoBytes else null, if (scene == null) selectedVideoName else null,
+                                thumbnailBytes, selectedThumbnailName, scene
+                            )
                         },
                         colors = ButtonDefaults.buttonColors(backgroundColor = TurquoisePrimary),
                         shape = RoundedCornerShape(8.dp),
