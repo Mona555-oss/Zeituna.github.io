@@ -1,0 +1,29 @@
+/* The pages about learning Arabic. Same colours as index.html. */
+:root { --sky: #F0F0DA; --paper: #FFFEF8; --olive: #556B2F; --olive-dark: #3B4A20; --ink: #2A2F1E; --soft: #5D6350; --coffee: #5B3F35; --line: #D9D8BD; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--paper); color: var(--ink); font: 18px/1.65 "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-text-size-adjust: 100%; }
+a { color: var(--olive); }
+a:focus-visible { outline: 3px solid var(--coffee); outline-offset: 3px; }
+header { background: var(--sky); border-bottom: 1px solid var(--line); }
+header div { max-width: 1120px; min-height: 68px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 56px); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+header img { display: block; height: 44px; width: auto; }
+.button { display: inline-block; background: var(--olive); color: #fff; border-radius: 999px; padding: 12px 24px; font-weight: 700; line-height: 1.2; text-decoration: none; }
+.button:hover { background: var(--olive-dark); }
+main { max-width: 760px; margin: 0 auto; padding: clamp(36px, 6vw, 64px) 20px; }
+h1 { font-size: clamp(32px, 5vw, 46px); line-height: 1.12; font-weight: 800; letter-spacing: -0.015em; color: var(--olive-dark); text-wrap: balance; }
+h2 { margin-top: 44px; font-size: 27px; line-height: 1.2; font-weight: 800; color: var(--olive-dark); text-wrap: balance; }
+p { margin-top: 14px; }
+.lead { font-size: 20px; color: var(--soft); }
+main ul { margin: 14px 0 0 22px; }
+li + li { margin-top: 6px; }
+.scroll { overflow-x: auto; margin-top: 18px; }
+table { width: 100%; border-collapse: collapse; font-size: 17px; line-height: 1.45; }
+th, td { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+thead th { color: var(--coffee); font-size: 15px; }
+[lang^="ar"][dir="rtl"] { font-size: 1.25em; line-height: 1.6; }
+.next { margin-top: 48px; background: var(--sky); border-radius: 18px; padding: 24px 28px 28px; }
+.next h2 { margin-top: 0; }
+.next .button { margin-top: 18px; }
+footer { max-width: 760px; margin: 0 auto; padding: 24px 20px 48px; border-top: 1px solid var(--line); font-size: 16px; }
+footer p { margin: 0 0 6px; font-weight: 700; }
+footer a { display: inline-block; margin: 4px 22px 4px 0; }

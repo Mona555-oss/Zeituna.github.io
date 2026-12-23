@@ -17,6 +17,7 @@
     <meta property="og:image:height" content="500">
     <meta property="og:image:alt" content="Two olives chatting over a cup of coffee, one in Arabic and one in Spanish">
     <meta name="twitter:card" content="summary_large_image">
+    <link rel="canonical" href="https://zeitun-a.com/">
     <link rel="icon" type="image/png" href="olive.png">
 
     <style>
@@ -188,12 +189,17 @@
         }
 
         /* ---------- The teacher ---------- */
+        .teacher + .teacher { padding-top: 0; }
         .teacher .wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(28px, 6vw, 80px); align-items: center; }
-        .teacher p { margin-top: 14px; max-width: 36em; font-size: 18px; }
+        .teacher .wrap.alone { grid-template-columns: minmax(0, 1fr); }
+        .teacher .intro { margin-top: 14px; max-width: 36em; font-size: 18px; white-space: pre-line; overflow-wrap: anywhere; }
+        .teacher .photo { display: block; width: 100%; max-width: 400px; max-height: 480px; object-fit: cover; border-radius: 24px; justify-self: center; }
+        .teacher .button { margin-top: 24px; }
+        .teacher .video { grid-column: 1 / -1; width: 100%; max-width: 800px; aspect-ratio: 16 / 9; border: 0; border-radius: 18px; background: #000; justify-self: center; }
         .facts { list-style: none; }
-        .facts li { padding: 14px 0; border-top: 2px solid var(--line); color: var(--soft); }
+        .intro + .facts { margin-top: 24px; max-width: 36em; }
+        .facts li { padding: 12px 0; border-top: 2px solid var(--line); font-size: 19px; font-weight: 700; line-height: 1.35; color: var(--olive); overflow-wrap: anywhere; }
         .facts li:last-child { border-bottom: 2px solid var(--line); }
-        .facts b { display: block; font-size: 24px; line-height: 1.25; color: var(--olive); }
 
         /* ---------- The word olive in three languages ---------- */
         .story { background: var(--olive-dark); color: #E9EAD3; padding: clamp(44px, 6vw, 72px) 0; }
@@ -410,21 +416,8 @@
                 </div>
             </section>
 
-            <!-- The numbers are from the public italki profile (December 2026). Update them from time to time. -->
-            <section class="section teacher" id="teacher" aria-labelledby="teacher-title">
-                <div class="wrap">
-                    <div>
-                        <h2 id="teacher-title">Hi, I'm Mona</h2>
-                        <p>I'm from Egypt, and I'm a certified teacher of Arabic as a foreign language. I teach Egyptian Arabic and Standard Arabic (Fusha) at all levels, and absolute beginners are welcome.</p>
-                        <p>I like lessons to be fun: we talk, act out everyday situations and play word games. Later on, we also use Egyptian songs and films.</p>
-                    </div>
-                    <ul class="facts">
-                        <li><b>10+ years</b> teaching Arabic</li>
-                        <li><b>3,900+ lessons</b> taught on italki</li>
-                        <li><b>5.0 out of 5</b> on italki, from <a href="https://www.italki.com/en/teacher/1867580" target="_blank" rel="noopener">more than 670 reviews</a></li>
-                    </ul>
-                </div>
-            </section>
+            <!-- Filled by showTeachers() below with the profiles teachers write on their dashboard. -->
+            <div id="teachers"></div>
 
             <section class="story" aria-labelledby="story-title">
                 <div class="wrap">
@@ -627,6 +620,10 @@
         <footer>
             <div class="wrap">
                 <span>Zeituna, online Arabic lessons</span>
+                <a href="egyptian-arabic-lessons.html">Egyptian Arabic lessons</a>
+                <a href="modern-standard-arabic-lessons.html">Standard Arabic lessons</a>
+                <a href="egyptian-or-standard-arabic.html">Egyptian or Standard Arabic?</a>
+                <a href="egyptian-arabic-phrases.html">First Egyptian Arabic phrases</a>
                 <a href="privacy_policy.html">Privacy policy</a>
                 <a href="terms_of_service.html">Terms of service</a>
                 <a href="account-deletion.html">Delete your account</a>
@@ -806,6 +803,52 @@
         const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJkdHh0dXVxbHF2bHV3dW5leXRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQzOTQ5NzUsImV4cCI6MjA2OTk3MDk3NX0.KoPNxc3f47et5IVSGVdeZdqwBRWBx0pyMNw_SktKQPM';
         const headers = { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' };
 
+        // ---------- The teachers ----------
+        // What each teacher wrote under "My public profile" on their dashboard. YouTube is only
+        // contacted when the visitor asks for the video.
+        async function showTeachers() {
+            try {
+                const answer = await fetch(SUPABASE + 'rpc/public_teachers', { method: 'POST', headers, body: '{}' });
+                if (!answer.ok) return;
+                $('teachers').replaceChildren(...(await answer.json()).map((teacher) => {
+                    const section = make('section', 'section teacher'), wrap = make('div', 'wrap'), text = make('div');
+                    const title = make('h2', '', "Hi, I'm " + teacher.shown_name);
+                    const intro = make('p', 'intro', teacher.intro);
+                    intro.dir = 'auto';
+                    const facts = make('ul', 'facts');
+                    facts.append(...teacher.highlights.split('\n').filter(Boolean).map((line) => make('li', '', line)));
+                    text.append(title, intro);
+                    wrap.append(text);
+                    if (teacher.photo) {
+                        const photo = make('img', 'photo');
+                        photo.alt = teacher.shown_name;
+                        photo.src = 'data:image/jpeg;base64,' + teacher.photo;
+                        wrap.append(photo);
+                        if (facts.children.length) text.append(facts);
+                    } else if (facts.children.length) wrap.append(facts);
+                    else wrap.classList.add('alone');
+                    if (/^[A-Za-z0-9_-]{11}$/.test(teacher.youtube_id || '')) {
+                        const button = make('button', 'button', 'Watch my video');
+                        button.type = 'button';
+                        button.onclick = () => {
+                            const video = make('iframe', 'video');
+                            video.title = 'Video: ' + teacher.shown_name;
+                            video.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+                            video.allowFullscreen = true;
+                            video.referrerPolicy = 'strict-origin-when-cross-origin';
+                            video.src = 'https://www.youtube-nocookie.com/embed/' + teacher.youtube_id + '?autoplay=1&rel=0&playsinline=1';
+                            button.remove();
+                            wrap.append(video);
+                            video.scrollIntoView({ block: 'center' });
+                        };
+                        text.append(button);
+                    }
+                    section.append(wrap);
+                    return section;
+                }));
+            } catch (e) {}
+        }
+
         // ---------- Prices ----------
         // The same courses and prices as in the app, so a change in Supabase shows here too.
         // If they cannot be loaded, the courses stay as they are, without prices.
@@ -879,6 +922,7 @@
                 };
             } catch (e) {}
         }
+        showTeachers();
         showReviews();
         showPrices();
 
