@@ -16,7 +16,7 @@ import com.alfleyla.zeituna.data.SupabaseClientObj
 import com.alfleyla.zeituna.data.models.LessonService
 import com.alfleyla.zeituna.profile.AvailabilityViewModel
 import com.alfleyla.zeituna.profile.ProfileViewModel
-import com.alfleyla.zeituna.theme.LoadArabicFont
+import com.alfleyla.zeituna.theme.loadArabicFont
 import com.alfleyla.zeituna.theme.ZeitunaTheme
 import com.alfleyla.zeituna.ui.auth.LoginScreen
 import com.alfleyla.zeituna.ui.auth.RegisterScreen
@@ -126,7 +126,7 @@ fun App() {
     }
 
     ZeitunaTheme {
-        LoadArabicFont()
+        val fontReady = loadArabicFont()
 
         // Restore state if returning from PayPal
         LaunchedEffect(Unit) {
@@ -165,7 +165,11 @@ fun App() {
             }
         }
 
-        when (currentScreen) {
+        if (!fontReady) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+        } else when (currentScreen) {
             Screen.Login -> if (sessionStatus.value is SessionStatus.Initializing) {
                 // Still checking for a saved login
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
