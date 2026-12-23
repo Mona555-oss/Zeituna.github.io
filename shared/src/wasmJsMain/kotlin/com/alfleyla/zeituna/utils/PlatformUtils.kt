@@ -150,6 +150,34 @@ private fun showHtmlJS(html: String, title: String): Unit = js("""{
 
 actual fun platformShowHtml(html: String, title: String) = showHtmlJS(html, title)
 
+// Drawing the photo on a canvas makes it small and leaves out its hidden details (place, date, camera).
+private fun pickPhotoJS(onPhoto: (String) -> Unit, onProblem: (String) -> Unit): Unit = js("""{
+    var input = document.createElement('input'); input.type = 'file'; input.accept = 'image/jpeg,image/png,image/webp';
+    input.onchange = function() {
+        var file = input.files[0]; if (!file) return;
+        var url = URL.createObjectURL(file), image = new Image();
+        image.onload = function() {
+            try {
+                var scale = Math.min(1, 800 / Math.max(image.naturalWidth, image.naturalHeight));
+                var canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(image.naturalWidth * scale)); canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+                var pen = canvas.getContext('2d'); pen.fillStyle = '#fff'; pen.fillRect(0, 0, canvas.width, canvas.height);
+                pen.imageSmoothingQuality = 'high'; pen.drawImage(image, 0, 0, canvas.width, canvas.height);
+                var quality = 0.85, text = canvas.toDataURL('image/jpeg', quality);
+                while (text.length > 390000 && quality > 0.3) { quality -= 0.15; text = canvas.toDataURL('image/jpeg', quality); }
+                onPhoto(text.split(',')[1]);
+            } catch (e) { onProblem('This photo could not be opened. Please choose another one.'); }
+            URL.revokeObjectURL(url);
+        };
+        image.onerror = function() { URL.revokeObjectURL(url); onProblem('This photo could not be opened. Please choose a JPG or PNG photo.'); };
+        image.src = url;
+    };
+    input.click();
+}""")
+
+actual fun platformPickPhoto(onResult: (String?, String?) -> Unit) =
+    pickPhotoJS({ onResult(it, null) }, { onResult(null, it) })
+
 actual fun platformPickFile(allowedExtensions: List<String>, onResult: (ByteArray?, String?) -> Unit) {
     val input = document.createElement("input") as HTMLInputElement
     input.type = "file"

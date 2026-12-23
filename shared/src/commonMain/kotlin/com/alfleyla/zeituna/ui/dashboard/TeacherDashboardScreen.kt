@@ -193,6 +193,8 @@ fun TeacherDashboardScreen(
                     }
                 }
 
+                TeacherProfileSection()
+
                 TeacherReviewsSection()
 
                 CollapsibleSection(title = "booked courses") {

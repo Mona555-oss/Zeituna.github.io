@@ -37,6 +37,12 @@ expect fun platformOnAddressChange(onChange: () -> Unit)
  */
 expect fun platformPickFile(allowedExtensions: List<String>, onResult: (ByteArray?, String?) -> Unit)
 
+/**
+ * Lets the user choose a photo and makes it a small JPEG, given as base64 text. Making it new also
+ * removes hidden details, such as where it was taken. On a problem gives null and a message.
+ */
+expect fun platformPickPhoto(onResult: (String?, String?) -> Unit)
+
 /** Shows a lesson page over the website, with a Back button. Its scripts cannot reach the website or the login. */
 expect fun platformShowHtml(html: String, title: String)
 

@@ -61,6 +61,10 @@ actual fun platformPickFile(allowedExtensions: List<String>, onResult: (ByteArra
     // File picking on Android is handled by Intents in Activity/Fragment
 }
 
+actual fun platformPickPhoto(onResult: (String?, String?) -> Unit) {
+    onResult(null, "Please add your photo on the website.")
+}
+
 actual fun platformShowHtml(html: String, title: String) {
     // Personal lessons open on the website only
 }
