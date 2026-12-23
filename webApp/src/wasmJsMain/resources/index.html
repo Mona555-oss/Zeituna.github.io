@@ -258,6 +258,11 @@
         .reviews blockquote { background: var(--paper); border: 2px solid var(--line); border-radius: 18px; padding: 22px 24px; height: 100%; }
         .reviews blockquote p { color: var(--ink); }
         .reviews blockquote footer { padding: 0; margin-top: 12px; font-size: 15px; font-weight: 700; color: var(--coffee); }
+        .reviews .stars { font-size: 20px; letter-spacing: 2px; line-height: 1; margin-bottom: 10px; color: #9A6A00; }
+        .reviews .stars .off { color: var(--line); }
+        .reviews .words-of-student { white-space: pre-line; overflow-wrap: anywhere; }
+        .reviews blockquote footer { overflow-wrap: anywhere; }
+        .reviews .note { margin-top: 16px; font-size: 15px; color: var(--soft); }
         .reviews .actions { margin-top: 28px; }
 
         /* ---------- Questions ---------- */
@@ -462,12 +467,12 @@
             <section class="section reviews" id="reviews" aria-labelledby="reviews-title">
                 <div class="wrap">
                     <h2 id="reviews-title">What students say</h2>
-                    <p class="lead">Read what students wrote about my lessons on italki and Verbling.</p>
-                    <!-- Quotes from Zeituna students, only with their permission. Copy one <li> for each:
-                    <li><blockquote><p>“The words of the student.”</p><footer>Name, Country · Egyptian Arabic</footer></blockquote></li>
-                    -->
-                    <ul class="quotes"></ul>
+                    <p class="lead" id="reviews-lead">Read what students wrote about my lessons on italki and Verbling.</p>
+                    <!-- Filled by showReviews() below with the reviews the teacher has approved. -->
+                    <ul class="quotes" id="quotes"></ul>
+                    <p class="note" id="reviews-note" hidden>Written by students who have taken lessons on Zeituna. The teacher reads each review before it appears here.</p>
                     <div class="actions">
+                        <button class="button plain" id="more-reviews" type="button" hidden>Show more reviews</button>
                         <a class="button" href="https://www.italki.com/en/teacher/1867580" target="_blank" rel="noopener">See my reviews on italki</a>
                         <a class="button plain" href="https://www.verbling.com/teachers/monaali" target="_blank" rel="noopener">See my reviews on Verbling</a>
                     </div>
@@ -771,6 +776,54 @@
             a.addEventListener('pointerenter', loadApp);
             a.addEventListener('focus', loadApp);
         });
+
+        // ---------- What students say ----------
+        // The reviews the teacher has approved. The key is the public one, the same as in the app
+        // (supabase.kt). If they cannot be loaded, the section stays as it is, with its two links.
+        const REVIEWS_AT_FIRST = 6;
+        const make = (tag, className, text) => {
+            const element = document.createElement(tag);
+            if (className) element.className = className;
+            if (text) element.textContent = text;     // always as plain text, never as HTML
+            return element;
+        };
+        async function showReviews() {
+            try {
+                const key = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJkdHh0dXVxbHF2bHV3dW5leXRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQzOTQ5NzUsImV4cCI6MjA2OTk3MDk3NX0.KoPNxc3f47et5IVSGVdeZdqwBRWBx0pyMNw_SktKQPM';
+                const answer = await fetch('https://rdtxtuuqlqvluwuneyta.supabase.co/rest/v1/rpc/public_reviews', {
+                    method: 'POST',
+                    headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+                    body: '{}'
+                });
+                if (!answer.ok) return;
+                const reviews = await answer.json();
+                if (!Array.isArray(reviews) || !reviews.length) return;
+                const items = reviews.map((review, index) => {
+                    const item = make('li');
+                    const quote = make('blockquote');
+                    const stars = make('div', 'stars');
+                    stars.setAttribute('role', 'img');
+                    stars.setAttribute('aria-label', review.rating + ' out of 5 stars');
+                    stars.append(make('span', '', '★'.repeat(review.rating)), make('span', 'off', '★'.repeat(5 - review.rating)));
+                    const words = make('p', 'words-of-student', review.body);
+                    const name = make('footer', '', review.shown_name);
+                    words.dir = name.dir = 'auto';     // Arabic from right to left
+                    quote.append(stars, words, name);
+                    item.append(quote);
+                    item.hidden = index >= REVIEWS_AT_FIRST;
+                    return item;
+                });
+                $('quotes').replaceChildren(...items);
+                $('reviews-lead').textContent = 'What students wrote about their lessons here. You can read more on italki and Verbling.';
+                $('reviews-note').hidden = false;
+                $('more-reviews').hidden = items.length <= REVIEWS_AT_FIRST;
+                $('more-reviews').onclick = () => {
+                    items.forEach((item) => { item.hidden = false; });
+                    $('more-reviews').hidden = true;
+                };
+            } catch (e) {}
+        }
+        showReviews();
 
         const login = rememberedLogin();
         if (login) showProfile(true, login.name);

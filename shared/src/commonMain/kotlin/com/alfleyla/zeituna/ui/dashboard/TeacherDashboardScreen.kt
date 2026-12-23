@@ -193,6 +193,8 @@ fun TeacherDashboardScreen(
                     }
                 }
 
+                TeacherReviewsSection()
+
                 CollapsibleSection(title = "booked courses") {
                     if (activePackages.isEmpty()) {
                         Text("No active courses", modifier = Modifier.padding(vertical = 8.dp))

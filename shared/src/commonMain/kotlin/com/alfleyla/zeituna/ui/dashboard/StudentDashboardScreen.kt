@@ -158,6 +158,8 @@ fun StudentDashboardScreen(
                 SectionTitle("Past lessons")
                 LessonHistory(completedLessons, unscheduledLessons)
 
+                MyReviewSection(profile?.full_name)
+
                 TextButton(
                     onClick = onLogout,
                     modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 24.dp)
