@@ -2,9 +2,7 @@ package com.alfleyla.zeituna.ui.dashboard
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
@@ -17,7 +15,6 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.alfleyla.zeituna.data.MyReview
 import com.alfleyla.zeituna.data.MyReviewState
 import com.alfleyla.zeituna.data.ReviewRepository
@@ -167,64 +164,54 @@ private fun WriteReviewDialog(old: MyReview?, firstName: String, onDismiss: () -
         }
     }
 
-    Dialog(onDismissRequest = { if (!busy) onDismiss() }) {
-        Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth()) {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
-                Text(if (old == null) "Write a review" else "Change my review", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
-                Row(modifier = Modifier.padding(top = 8.dp)) {
-                    for (star in 1..5) {
-                        IconButton(onClick = { rating = star; error = null }) {
-                            Icon(
-                                Icons.Default.Star,
-                                contentDescription = if (star == 1) "1 star" else "$star stars",
-                                tint = if (star <= rating) StarGold else StarEmpty,
-                                modifier = Modifier.size(36.dp)
-                            )
-                        }
-                    }
-                }
-                val fieldColors = TextFieldDefaults.outlinedTextFieldColors(focusedBorderColor = TurquoisePrimary, focusedLabelColor = TurquoisePrimary)
-                OutlinedTextField(
-                    value = body, onValueChange = { body = it.take(ReviewRepository.MAX_LENGTH); error = null },
-                    label = { Text("How are your lessons?") }, colors = fieldColors,
-                    textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 130.dp)
-                )
-                Text("${body.length} of ${ReviewRepository.MAX_LENGTH}", fontSize = 13.sp, color = SoftText, modifier = Modifier.align(Alignment.End))
-                OutlinedTextField(
-                    value = name, onValueChange = { name = it.take(ReviewRepository.MAX_NAME); error = null },
-                    label = { Text("Name to show") }, singleLine = true, colors = fieldColors,
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clickable { agree = !agree; error = null }
-                ) {
-                    Checkbox(
-                        checked = agree, onCheckedChange = { agree = it; error = null },
-                        colors = CheckboxDefaults.colors(checkedColor = TurquoisePrimary)
+    val changed = rating != (old?.rating ?: 0) || body != (old?.body ?: "") || name != (old?.shown_name ?: firstName)
+
+    FormDialog(
+        title = if (old == null) "Write a review" else "Change my review", changed = changed, busy = busy, error = error,
+        saveLabel = "Send", busyLabel = "Sending...", onSave = { send() }, onDismiss = onDismiss
+    ) {
+        Row(modifier = Modifier.padding(top = 8.dp)) {
+            for (star in 1..5) {
+                IconButton(onClick = { rating = star; error = null }) {
+                    Icon(
+                        Icons.Default.Star,
+                        contentDescription = if (star == 1) "1 star" else "$star stars",
+                        tint = if (star <= rating) StarGold else StarEmpty,
+                        modifier = Modifier.size(36.dp)
                     )
-                    Text(
-                        "My stars, my words and this name can appear on the Zeituna home page, where everyone can see them.",
-                        fontSize = 14.sp, lineHeight = 20.sp, color = Color.Black
-                    )
-                }
-                Text(
-                    "Your teacher reads each review first. You can change or delete yours at any time.",
-                    fontSize = 14.sp, lineHeight = 20.sp, color = SoftText, modifier = Modifier.padding(top = 8.dp)
-                )
-                error?.let { Text(it, fontSize = 14.sp, lineHeight = 20.sp, color = ErrorRed, modifier = Modifier.padding(top = 8.dp)) }
-                Row(modifier = Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onDismiss, enabled = !busy) { Text("Cancel", fontSize = 16.sp, color = TurquoisePrimary) }
-                    Spacer(Modifier.width(8.dp))
-                    Button(
-                        onClick = { send() }, enabled = !busy,
-                        colors = ButtonDefaults.buttonColors(backgroundColor = TurquoisePrimary, contentColor = Color.White),
-                        shape = RoundedCornerShape(10.dp)
-                    ) { Text(if (busy) "Sending..." else "Send", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
                 }
             }
         }
+        val fieldColors = TextFieldDefaults.outlinedTextFieldColors(focusedBorderColor = TurquoisePrimary, focusedLabelColor = TurquoisePrimary)
+        OutlinedTextField(
+            value = body, onValueChange = { body = it.take(ReviewRepository.MAX_LENGTH); error = null },
+            label = { Text("How are your lessons?") }, colors = fieldColors,
+            textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 130.dp)
+        )
+        Text("${body.length} of ${ReviewRepository.MAX_LENGTH}", fontSize = 13.sp, color = SoftText, modifier = Modifier.align(Alignment.End))
+        OutlinedTextField(
+            value = name, onValueChange = { name = it.take(ReviewRepository.MAX_NAME); error = null },
+            label = { Text("Name to show") }, singleLine = true, colors = fieldColors,
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clickable { agree = !agree; error = null }
+        ) {
+            Checkbox(
+                checked = agree, onCheckedChange = { agree = it; error = null },
+                colors = CheckboxDefaults.colors(checkedColor = TurquoisePrimary)
+            )
+            Text(
+                "My stars, my words and this name can appear on the Zeituna home page, where everyone can see them.",
+                fontSize = 14.sp, lineHeight = 20.sp, color = Color.Black
+            )
+        }
+        Text(
+            "Your teacher reads each review first. You can change or delete yours at any time.",
+            fontSize = 14.sp, lineHeight = 20.sp, color = SoftText, modifier = Modifier.padding(top = 8.dp)
+        )
     }
 }
 

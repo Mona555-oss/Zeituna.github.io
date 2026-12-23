@@ -3,9 +3,7 @@ package com.alfleyla.zeituna.ui.dashboard
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,7 +16,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.alfleyla.zeituna.data.TeacherProfile
 import com.alfleyla.zeituna.data.TeacherProfileRepository
 import com.alfleyla.zeituna.data.youTubeId
@@ -150,75 +147,65 @@ private fun EditProfileDialog(old: TeacherProfile, onDismiss: () -> Unit, onSave
         }
     }
 
-    Dialog(onDismissRequest = { if (!busy) onDismiss() }) {
-        Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
-                val fieldColors = TextFieldDefaults.outlinedTextFieldColors(focusedBorderColor = TurquoisePrimary, focusedLabelColor = TurquoisePrimary)
-                val textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content)
-                Text("My public profile", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
+    val changed = name != old.shown_name || intro != old.intro || highlights != old.highlights ||
+        video != (old.youtube_id?.let { "https://youtu.be/$it" } ?: "") || photo != old.photo || show != old.is_shown
 
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
-                    if (photo != null) {
-                        ProfilePhoto(photo)
-                        Spacer(Modifier.width(12.dp))
-                    }
-                    Column {
-                        OutlinedButton(
-                            onClick = {
-                                platformPickPhoto { picked, problem ->
-                                    if (picked != null) { photo = picked; error = null } else if (problem != null) error = problem
-                                }
-                            },
-                            enabled = !busy, shape = RoundedCornerShape(10.dp)
-                        ) { Text(if (photo == null) "Choose a photo" else "Change photo", color = TurquoisePrimary) }
-                        if (photo != null) {
-                            TextButton(onClick = { photo = null }, enabled = !busy) { Text("Remove photo", color = SoftText) }
+    FormDialog(
+        title = "My public profile", changed = changed, busy = busy, error = error,
+        saveLabel = "Save", busyLabel = "Saving...", onSave = { save() }, onDismiss = onDismiss
+    ) {
+        val fieldColors = TextFieldDefaults.outlinedTextFieldColors(focusedBorderColor = TurquoisePrimary, focusedLabelColor = TurquoisePrimary)
+        val textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+            if (photo != null) {
+                ProfilePhoto(photo)
+                Spacer(Modifier.width(12.dp))
+            }
+            Column {
+                OutlinedButton(
+                    onClick = {
+                        platformPickPhoto { picked, problem ->
+                            if (picked != null) { photo = picked; error = null } else if (problem != null) error = problem
                         }
-                    }
+                    },
+                    enabled = !busy, shape = RoundedCornerShape(10.dp)
+                ) { Text(if (photo == null) "Choose a photo" else "Change photo", color = TurquoisePrimary) }
+                if (photo != null) {
+                    TextButton(onClick = { photo = null }, enabled = !busy) { Text("Remove photo", color = SoftText) }
                 }
-                OutlinedTextField(
-                    value = name, onValueChange = { name = it.take(TeacherProfileRepository.MAX_NAME); error = null },
-                    label = { Text("Name to show") }, singleLine = true, colors = fieldColors,
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
-                )
-                OutlinedTextField(
-                    value = intro, onValueChange = { intro = it.take(TeacherProfileRepository.MAX_INTRO); error = null },
-                    label = { Text("About me") }, colors = fieldColors, textStyle = textStyle,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 160.dp)
-                )
-                Text("${intro.length} of ${TeacherProfileRepository.MAX_INTRO}", fontSize = 13.sp, color = SoftText, modifier = Modifier.align(Alignment.End))
-                OutlinedTextField(
-                    value = highlights, onValueChange = { highlights = it.take(400); error = null },
-                    label = { Text("Highlights, one on each line (optional)") }, colors = fieldColors, textStyle = textStyle,
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 100.dp)
-                )
-                Text("Up to ${TeacherProfileRepository.MAX_HIGHLIGHTS}, for example: 10+ years teaching Arabic", fontSize = 13.sp, color = SoftText)
-                OutlinedTextField(
-                    value = video, onValueChange = { video = it.take(200); error = null },
-                    label = { Text("YouTube link of my video (optional)") }, singleLine = true, colors = fieldColors,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-                )
-                Text("An Unlisted video works too. A Private one does not.", fontSize = 13.sp, color = SoftText)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clickable { show = !show }
-                ) {
-                    Switch(checked = show, onCheckedChange = { show = it }, colors = SwitchDefaults.colors(checkedThumbColor = TurquoisePrimary))
-                    Column(modifier = Modifier.padding(start = 6.dp)) {
-                        Text("Show on website", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-                        Text("Everyone can see your name, text, photo and video on the home page.", fontSize = 14.sp, lineHeight = 20.sp, color = SoftText)
-                    }
-                }
-                error?.let { Text(it, fontSize = 14.sp, lineHeight = 20.sp, color = ErrorRed, modifier = Modifier.padding(top = 8.dp)) }
-                Row(modifier = Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onDismiss, enabled = !busy) { Text("Cancel", fontSize = 16.sp, color = TurquoisePrimary) }
-                    Spacer(Modifier.width(8.dp))
-                    Button(
-                        onClick = { save() }, enabled = !busy,
-                        colors = ButtonDefaults.buttonColors(backgroundColor = TurquoisePrimary, contentColor = Color.White),
-                        shape = RoundedCornerShape(10.dp)
-                    ) { Text(if (busy) "Saving..." else "Save", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
-                }
+            }
+        }
+        OutlinedTextField(
+            value = name, onValueChange = { name = it.take(TeacherProfileRepository.MAX_NAME); error = null },
+            label = { Text("Name to show") }, singleLine = true, colors = fieldColors,
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
+        )
+        OutlinedTextField(
+            value = intro, onValueChange = { intro = it.take(TeacherProfileRepository.MAX_INTRO); error = null },
+            label = { Text("About me") }, colors = fieldColors, textStyle = textStyle,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 160.dp)
+        )
+        Text("${intro.length} of ${TeacherProfileRepository.MAX_INTRO}", fontSize = 13.sp, color = SoftText, modifier = Modifier.align(Alignment.End))
+        OutlinedTextField(
+            value = highlights, onValueChange = { highlights = it.take(400); error = null },
+            label = { Text("Highlights, one on each line (optional)") }, colors = fieldColors, textStyle = textStyle,
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 100.dp)
+        )
+        Text("Up to ${TeacherProfileRepository.MAX_HIGHLIGHTS}, for example: 10+ years teaching Arabic", fontSize = 13.sp, color = SoftText)
+        OutlinedTextField(
+            value = video, onValueChange = { video = it.take(200); error = null },
+            label = { Text("YouTube link of my video (optional)") }, singleLine = true, colors = fieldColors,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+        )
+        Text("An Unlisted video works too. A Private one does not.", fontSize = 13.sp, color = SoftText)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clickable { show = !show }
+        ) {
+            Switch(checked = show, onCheckedChange = { show = it }, colors = SwitchDefaults.colors(checkedThumbColor = TurquoisePrimary))
+            Column(modifier = Modifier.padding(start = 6.dp)) {
+                Text("Show on website", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                Text("Everyone can see your name, text, photo and video on the home page.", fontSize = 14.sp, lineHeight = 20.sp, color = SoftText)
             }
         }
     }
