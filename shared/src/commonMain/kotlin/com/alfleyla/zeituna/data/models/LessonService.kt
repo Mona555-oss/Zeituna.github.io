@@ -18,7 +18,9 @@ data class LessonService(
     /** The lowest level that can buy this course, such as "B2". Null means everyone can. */
     val min_level: String? = null,
     /** The trial lesson: once per student. */
-    val is_trial: Boolean = false
+    val is_trial: Boolean = false,
+    /** Not for sale, such as the course used for testing payments. */
+    val is_hidden: Boolean = false
 ) {
     val displayLabel: String
         get() = if (is_trial) "Trial Lesson (${duration}m)" else if (count == 1) "Individual Lesson (${duration}m)" else "$count Lessons (${duration}m)"

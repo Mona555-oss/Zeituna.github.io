@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#F0F0DA">
-    <meta name="description" content="Online Arabic, Spanish and English lessons, built around real conversation.">
-    <title>Zeituna — Online language lessons</title>
+    <meta name="description" content="Learn Egyptian Arabic or Modern Standard Arabic online, one-to-one with a native teacher from Egypt with over 10 years of experience. Start with a $6 trial lesson.">
+    <title>Learn Egyptian Arabic online with a native teacher | Zeituna</title>
     <!-- The preview when the link is shared, for example on WhatsApp, Instagram or Facebook -->
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Zeituna">
@@ -187,6 +187,14 @@
             margin-top: 28px;
         }
 
+        /* ---------- The teacher ---------- */
+        .teacher .wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(28px, 6vw, 80px); align-items: center; }
+        .teacher p { margin-top: 14px; max-width: 36em; font-size: 18px; }
+        .facts { list-style: none; }
+        .facts li { padding: 14px 0; border-top: 2px solid var(--line); color: var(--soft); }
+        .facts li:last-child { border-bottom: 2px solid var(--line); }
+        .facts b { display: block; font-size: 24px; line-height: 1.25; color: var(--olive); }
+
         /* ---------- The word olive in three languages ---------- */
         .story { background: var(--olive-dark); color: #E9EAD3; padding: clamp(44px, 6vw, 72px) 0; }
         .story .wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(28px, 7vw, 96px); align-items: center; }
@@ -199,14 +207,13 @@
         .story p:not(.words) { margin-top: 12px; max-width: 36em; font-size: 18px; }
 
         /* ---------- Courses ---------- */
-        .language { margin-top: 44px; font-size: 26px; font-weight: 800; color: var(--olive); }
         .section { padding: clamp(56px, 8vw, 96px) 0; }
         .section h2 { font-size: clamp(28px, 3.6vw, 40px); font-weight: 800; color: var(--olive-dark); }
         .lead { margin-top: 12px; max-width: 38em; color: var(--soft); }
 
         .courses {
             list-style: none;
-            margin-top: 18px;
+            margin-top: 36px;
             display: grid;
             grid-template-columns: repeat(2, 1fr);
             column-gap: clamp(28px, 6vw, 72px);
@@ -229,9 +236,16 @@
             line-height: 1.5;
             margin-bottom: 18px;
         }
-        .courses h4 { font-size: 23px; font-weight: 750; color: var(--ink); }
+        .courses h3 { font-size: 23px; font-weight: 750; color: var(--ink); }
         .level { margin-top: 4px; color: var(--coffee); font-weight: 600; font-size: 16px; }
         .courses p.about { margin: 10px 0 18px; color: var(--soft); max-width: 34em; }
+        .start { margin-top: 22px; max-width: 44em; background: var(--sky); border-radius: 18px; padding: 18px 24px; }
+        .start a { font-weight: 700; white-space: nowrap; }
+        .prices { width: 100%; max-width: 27em; margin: 0 0 16px; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
+        .prices th, .prices td { padding: 7px 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
+        .prices td { text-align: right; }
+        .prices td:nth-child(2) { font-weight: 700; padding-left: 12px; }
+        .prices td:last-child { color: var(--soft); padding-left: 12px; white-space: nowrap; }
         .courses a { margin-top: auto; font-weight: 700; padding: 6px 0; text-underline-offset: 4px; }
 
         /* ---------- Materials ---------- */
@@ -326,7 +340,7 @@
             .hero img { margin-top: 8px; }
             .courses { grid-template-columns: 1fr; }
             .courses li { padding: 26px 0; }
-            .story .wrap { grid-template-columns: minmax(0, 1fr); }
+            .teacher .wrap, .story .wrap { grid-template-columns: minmax(0, 1fr); }
             .words { justify-items: start; }
             .materials .wrap { grid-template-columns: minmax(0, 1fr); }
             .materials .text { padding-bottom: 0; }
@@ -385,14 +399,30 @@
             <section class="hero">
                 <div class="wrap">
                     <div class="hero-text">
-                        <h1>Learn languages by talking</h1>
-                        <p>Online lessons in Arabic, Spanish and English, at your level and at a time that suits you.</p>
+                        <h1>Learn Arabic by talking</h1>
+                        <p>One-to-one online lessons in Egyptian and Standard Arabic with Mona, a native teacher with over 10 years of experience.</p>
                         <div class="actions">
-                            <a class="button" href="#/book">Book a lesson</a>
-                            <a class="button plain" href="#courses">See the courses</a>
+                            <a class="button" id="book-link" href="#/book">Book a $6 trial</a>
+                            <a class="button plain" href="#courses">See courses and prices</a>
                         </div>
                     </div>
                     <img src="feature-graphic.png" width="554" height="500" alt="Two olives chatting over a cup of coffee, one in Arabic and one in Spanish">
+                </div>
+            </section>
+
+            <!-- The numbers are from the public italki profile (December 2026). Update them from time to time. -->
+            <section class="section teacher" id="teacher" aria-labelledby="teacher-title">
+                <div class="wrap">
+                    <div>
+                        <h2 id="teacher-title">Hi, I'm Mona</h2>
+                        <p>I'm from Egypt, and I'm a certified teacher of Arabic as a foreign language. I teach Egyptian Arabic and Standard Arabic (Fusha) at all levels, and absolute beginners are welcome.</p>
+                        <p>I like lessons to be fun: we talk, act out everyday situations and play word games. Later on, we also use Egyptian songs and films.</p>
+                    </div>
+                    <ul class="facts">
+                        <li><b>10+ years</b> teaching Arabic</li>
+                        <li><b>3,900+ lessons</b> taught on italki</li>
+                        <li><b>5.0 out of 5</b> on italki, from <a href="https://www.italki.com/en/teacher/1867580" target="_blank" rel="noopener">more than 670 reviews</a></li>
+                    </ul>
                 </div>
             </section>
 
@@ -412,55 +442,47 @@
 
             <section class="section" id="courses">
                 <div class="wrap">
-                    <h2>Courses</h2>
-                    <p class="lead">Start from zero or pick up where you left off. Every lesson is online with your teacher.</p>
+                    <h2>Courses and prices</h2>
+                    <p class="lead">Start from zero or pick up where you left off. Every lesson is online, just you and your teacher.</p>
+                    <p class="start"><b>New here?</b> Start with a 30-minute trial lesson for $6. We meet, talk about your goals and find your level. <a href="#/book">Book the trial</a></p>
 
-                    <!-- To change a course, edit its text here. Prices and packages come from Supabase after login. -->
-                    <h3 class="language">Arabic</h3>
+                    <!-- To change a course, edit its text here. Prices and packages come from Supabase: see showPrices() below. -->
                     <ul class="courses">
                         <li>
                             <span class="bubble" lang="arz" dir="rtl">إزيّك؟</span>
-                            <h4>Egyptian Arabic</h4>
+                            <h3>Egyptian Arabic</h3>
                             <p class="level">For beginners and improvers</p>
                             <p class="about">The Arabic people speak in Egypt every day. You learn with a structured method that mixes textbooks, role-play, word games and conversation.</p>
+                            <table class="prices" data-course="egyptian" aria-label="Prices" hidden><tbody></tbody></table>
                             <a href="#/book">Book Egyptian Arabic</a>
                         </li>
                         <li>
                             <span class="bubble" lang="ar" dir="rtl">كيف حالك؟</span>
-                            <h4>Modern Standard Arabic (Fusha)</h4>
+                            <h3>Modern Standard Arabic (Fusha)</h3>
                             <p class="level">All levels</p>
                             <p class="about">The Arabic of books, newspapers and TV news. You practise reading, writing, speaking and listening, and can bring a book you like.</p>
+                            <table class="prices" data-course="standard" aria-label="Prices" hidden><tbody></tbody></table>
                             <a href="#/book">Book Modern Standard Arabic</a>
                         </li>
                         <li>
                             <span class="bubble" lang="arz" dir="rtl">يلا نتكلم!</span>
-                            <h4>Conversation practice</h4>
+                            <h3>Conversation practice</h3>
                             <p class="level">From B2, in Egyptian or Standard Arabic</p>
                             <p class="about">Get fluent by speaking about things you care about: news, travel, history, films or everyday life. You can choose the topic.</p>
+                            <table class="prices" data-course="conversation" aria-label="Prices" hidden><tbody></tbody></table>
                             <a href="#/book">Book conversation practice</a>
                         </li>
                         <li>
                             <span class="bubble" lang="arz" dir="rtl">يلا نبدأ!</span>
-                            <h4>Intensive summer course</h4>
+                            <h3>Intensive summer course</h3>
                             <p class="level">A1 to B2, in August only</p>
                             <p class="about">About six hours a week in Egyptian or Standard Arabic, with a test at the end so you can see how far you have come.</p>
+                            <table class="prices" data-course="summer" aria-label="Prices" hidden><tbody></tbody></table>
                             <a href="#/book">Book the summer course</a>
                         </li>
                     </ul>
 
-                    <h3 class="language">Spanish and English</h3>
-                    <ul class="courses">
-                        <li>
-                            <span class="bubble" lang="es">¿Qué tal?</span>
-                            <h4>Spanish</h4>
-                            <p class="level">Coming soon</p>
-                        </li>
-                        <li>
-                            <span class="bubble" lang="en">How are you?</span>
-                            <h4>English</h4>
-                            <p class="level">Coming soon</p>
-                        </li>
-                    </ul>
+                    <p class="lead">Prices are in US dollars. To book, you create a free account and pay with PayPal. Spanish and English lessons are coming later.</p>
                 </div>
             </section>
 
@@ -483,7 +505,7 @@
                 <div class="wrap">
                     <div class="text">
                         <h2>Learning materials</h2>
-                        <p>Practise your lessons with short games and homework, and train the verbs you need every day. You can also watch a video, answer three questions about it and earn a discount on a course.</p>
+                        <p>Practise your lessons with short games and homework, and train the verbs you need every day. You can also watch a video, answer three questions about it and get a discount on a course.</p>
                         <a class="button" id="materials-link" href="#/materials">Log in to see the materials</a>
                     </div>
                     <div class="scene" aria-hidden="true">
@@ -548,7 +570,7 @@
                         <details>
                             <summary>How do I book and pay?</summary>
                             <div class="answer">
-                                <p>Create an account or log in with Google, choose a course, pay with PayPal and pick a time in the calendar. You can book the other lessons of a package whenever you like.</p>
+                                <p>Create a free account with your email, choose a course, pay with PayPal and pick a time in the calendar. You can book the other lessons of a package whenever you like.</p>
                                 <p>Lessons need to be booked at least 20 hours before they start.</p>
                             </div>
                         </details>
@@ -604,7 +626,7 @@
 
         <footer>
             <div class="wrap">
-                <span>Zeituna, online language classes</span>
+                <span>Zeituna, online Arabic lessons</span>
                 <a href="privacy_policy.html">Privacy policy</a>
                 <a href="terms_of_service.html">Terms of service</a>
                 <a href="account-deletion.html">Delete your account</a>
@@ -744,6 +766,7 @@
             $('profile').hidden = !signedIn;
             $('profile-name').textContent = first || 'Profile';
             $('profile-initial').textContent = (Array.from(first)[0] || 'Z').toUpperCase();
+            $('book-link').textContent = signedIn ? 'Book a lesson' : 'Book a $6 trial';
             $('materials-link').textContent = signedIn ? 'Open the materials' : 'Log in to see the materials';
         }
 
@@ -777,9 +800,43 @@
             a.addEventListener('focus', loadApp);
         });
 
+        // ---------- Supabase ----------
+        // The key is the public one, the same as in the app (supabase.kt).
+        const SUPABASE = 'https://rdtxtuuqlqvluwuneyta.supabase.co/rest/v1/';
+        const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJkdHh0dXVxbHF2bHV3dW5leXRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQzOTQ5NzUsImV4cCI6MjA2OTk3MDk3NX0.KoPNxc3f47et5IVSGVdeZdqwBRWBx0pyMNw_SktKQPM';
+        const headers = { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' };
+
+        // ---------- Prices ----------
+        // The same courses and prices as in the app, so a change in Supabase shows here too.
+        // If they cannot be loaded, the courses stay as they are, without prices.
+        const kindOf = (name) => /conversation/i.test(name) ? 'conversation'
+            : /summer/i.test(name) ? 'summer'
+            : /egyptian/i.test(name) ? 'egyptian'
+            : /msa|fusha|standard/i.test(name) ? 'standard' : '';
+        const dollars = (amount) => '$' + (Number.isInteger(amount) ? amount : amount.toFixed(2));
+        async function showPrices() {
+            try {
+                const answer = await fetch(SUPABASE + 'Services?select=*', { headers });
+                if (!answer.ok) return;
+                const services = (await answer.json()).filter((s) => !s.is_hidden && !s.is_trial && s.price > 0);
+                document.querySelectorAll('[data-course]').forEach((table) => {
+                    const rows = services.filter((s) => kindOf(s.course_name) === table.dataset.course)
+                        .sort((a, b) => a.count - b.count || a.duration - b.duration);
+                    table.tBodies[0].replaceChildren(...rows.map((s) => {
+                        const row = make('tr');
+                        const what = make('th', '', (s.count === 1 ? '1 lesson' : s.count + ' lessons') + ', ' + s.duration + ' min');
+                        what.scope = 'row';
+                        row.append(what, make('td', '', dollars(s.price)),
+                            make('td', '', s.count > 1 ? dollars(s.price / s.count) + ' each' : ''));
+                        return row;
+                    }));
+                    table.hidden = !rows.length;
+                });
+            } catch (e) {}
+        }
+
         // ---------- What students say ----------
-        // The reviews the teacher has approved. The key is the public one, the same as in the app
-        // (supabase.kt). If they cannot be loaded, the section stays as it is, with its two links.
+        // The reviews the teacher has approved. If they cannot be loaded, the section stays as it is, with its two links.
         const REVIEWS_AT_FIRST = 6;
         const make = (tag, className, text) => {
             const element = document.createElement(tag);
@@ -789,10 +846,9 @@
         };
         async function showReviews() {
             try {
-                const key = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJkdHh0dXVxbHF2bHV3dW5leXRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQzOTQ5NzUsImV4cCI6MjA2OTk3MDk3NX0.KoPNxc3f47et5IVSGVdeZdqwBRWBx0pyMNw_SktKQPM';
-                const answer = await fetch('https://rdtxtuuqlqvluwuneyta.supabase.co/rest/v1/rpc/public_reviews', {
+                const answer = await fetch(SUPABASE + 'rpc/public_reviews', {
                     method: 'POST',
-                    headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+                    headers,
                     body: '{}'
                 });
                 if (!answer.ok) return;
@@ -824,6 +880,7 @@
             } catch (e) {}
         }
         showReviews();
+        showPrices();
 
         const login = rememberedLogin();
         if (login) showProfile(true, login.name);

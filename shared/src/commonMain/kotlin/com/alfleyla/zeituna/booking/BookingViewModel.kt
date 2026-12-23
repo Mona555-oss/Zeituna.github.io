@@ -43,7 +43,7 @@ class BookingViewModel : ViewModel() {
                     .select()
                     .decodeList<LessonService>()
                 // The trial first, because new students start there
-                _services.value = result.sortedByDescending { it.is_trial }
+                _services.value = result.filterNot { it.is_hidden }.sortedByDescending { it.is_trial }
             } catch (e: Exception) {
                 platformLog("BookingVM", "Error fetching services: ${e.message}", isError = true)
             } finally {
