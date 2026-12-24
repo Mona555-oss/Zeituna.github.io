@@ -268,7 +268,7 @@ fun CalendarBookingScreen(
                         )
                     }
 
-                    if (!isPrepaid && service.price > 0) {
+                    if (!isPrepaid && service.isPackage && service.price > 0) {
                         Spacer(modifier = Modifier.height(24.dp))
                         PromoCodeCard(
                             code = promoCodeInput,

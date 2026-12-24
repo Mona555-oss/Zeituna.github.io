@@ -55,7 +55,7 @@ fun ServiceCard(service: LessonService, discount: Double, modifier: Modifier, on
                 color = TurquoisePrimary,
                 modifier = Modifier.padding(top = 4.dp)
             )
-            if (service.count > 1 && !service.is_trial) {
+            if (service.isPackage) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(top = 10.dp).clip(RoundedCornerShape(50))

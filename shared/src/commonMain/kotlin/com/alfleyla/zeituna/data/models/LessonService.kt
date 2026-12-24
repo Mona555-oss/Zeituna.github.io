@@ -25,6 +25,10 @@ data class LessonService(
     val displayLabel: String
         get() = if (is_trial) "Trial Lesson (${duration}m)" else if (count == 1) "Individual Lesson (${duration}m)" else "$count Lessons (${duration}m)"
 
+    /** More than one lesson. Promo codes only work on packages; the database checks it too. */
+    val isPackage: Boolean
+        get() = count > 1 && !is_trial
+
     val pricePerLesson: Double
         get() = if (count > 0) price / count else price
 }
