@@ -33,7 +33,7 @@ fun BookingScreen(
     onBackToProfile: () -> Unit,
     onLogout: () -> Unit,
     onNavigateToMaterials: () -> Unit,
-    onServiceClick: (LessonService, Double, String?) -> Unit
+    onServiceClick: (LessonService, String?) -> Unit
 ) {
     val services by viewModel.services.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
@@ -111,7 +111,7 @@ fun BookingScreen(
                 }
                 CardGrid(services, columns) { service, modifier ->
                     ServiceCard(service, promo?.discount ?: 0.0, modifier) {
-                        onServiceClick(service, promo?.discount ?: 0.0, promo?.code)
+                        onServiceClick(service, promo?.code)
                     }
                 }
 

@@ -58,7 +58,6 @@ fun App() {
     var currentScreen by remember { mutableStateOf(Screen.Login) }
     var selectedService by remember { mutableStateOf<LessonService?>(null) }
     var selectedBookingId by remember { mutableStateOf<String?>(null) }
-    var appliedDiscount by remember { mutableStateOf(0.0) }
     var appliedPromoCode by remember { mutableStateOf<String?>(null) }
     
     val scope = rememberCoroutineScope()
@@ -100,7 +99,6 @@ fun App() {
             !isLoggedIn() -> currentScreen = Screen.Login
             screen != null -> {
                 selectedBookingId = null
-                appliedDiscount = 0.0
                 appliedPromoCode = null
                 currentScreen = screen
                 openedFromHome = true
@@ -221,14 +219,12 @@ fun App() {
                         onNavigateHome = ::backToHome,
                         onBuyClick = {
                             selectedBookingId = null
-                            appliedDiscount = 0.0
                             appliedPromoCode = null
                             currentScreen = Screen.Booking
                         },
                         onPackageClick = { pkg ->
                             selectedService = pkg.service
                             selectedBookingId = pkg.id
-                            appliedDiscount = 0.0
                             appliedPromoCode = null
                             currentScreen = Screen.CalendarBooking
                         },
@@ -253,10 +249,9 @@ fun App() {
                             openedFromHome = false
                             currentScreen = Screen.Materials
                         },
-                    onServiceClick = { service, discount, code ->
+                    onServiceClick = { service, code ->
                         selectedService = service
                         selectedBookingId = null
-                        appliedDiscount = discount
                         appliedPromoCode = code
                         currentScreen = Screen.ServiceDetails
                     }
@@ -273,10 +268,12 @@ fun App() {
             }
             Screen.CalendarBooking -> {
                 val calendarViewModel: CalendarBookingViewModel = viewModel { CalendarBookingViewModel() }
+                val bookingViewModel: BookingViewModel = viewModel { BookingViewModel() }
                 selectedService?.let { service ->
                     CalendarBookingScreen(
                         viewModel = calendarViewModel,
-                        service = service.copy(price = service.price - appliedDiscount),
+                        promoViewModel = bookingViewModel,
+                        service = service,
                         existingBookingId = selectedBookingId,
                         promoCode = appliedPromoCode,
                         onBack = { 
@@ -297,7 +294,6 @@ fun App() {
                     viewModel = profileViewModel,
                     onPackages = {
                         selectedBookingId = null
-                        appliedDiscount = 0.0
                         appliedPromoCode = null
                         currentScreen = Screen.Booking
                     },

@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alfleyla.zeituna.booking.BookingViewModel
 import com.alfleyla.zeituna.booking.CalendarBookingViewModel
 import com.alfleyla.zeituna.data.models.TimeSlot
 import com.alfleyla.zeituna.data.PaymentRepository
@@ -44,6 +45,7 @@ import silentspace.shared.generated.resources.style
 @Composable
 fun CalendarBookingScreen(
     viewModel: CalendarBookingViewModel,
+    promoViewModel: BookingViewModel,
     service: LessonService,
     existingBookingId: String? = null,
     promoCode: String? = null,
@@ -78,7 +80,19 @@ fun CalendarBookingScreen(
 
     val creditBalance by viewModel.creditBalance.collectAsState()
     var useCredits by remember { mutableStateOf(true) }
-    val price = service.price.coerceAtLeast(0.0)
+
+    // The code may come from the courses page, or be typed here before paying.
+    var promoCodeInput by remember { mutableStateOf(promoCode ?: "") }
+    val activePromo by promoViewModel.activePromo.collectAsState()
+    val promoError by promoViewModel.promoError.collectAsState()
+    val promo = activePromo?.takeIf { !isPrepaid && it.code == promoCodeInput.trim().uppercase() }
+    // A code that was typed but not applied: nobody should pay the full price by mistake.
+    val promoWaiting = !isPrepaid && promoCodeInput.isNotBlank() && promo == null && promoError == null
+    LaunchedEffect(Unit) {
+        if (promoCode == null) promoViewModel.clearPromo()
+    }
+
+    val price = (service.price - (promo?.discount ?: 0.0)).coerceAtLeast(0.0)
     val creditsToUse = if (!isPrepaid && useCredits) minOf(creditBalance, price).coerceAtLeast(0.0) else 0.0
     val leftToPay = price - creditsToUse
     val nothingToPay = formatMoney(leftToPay) == "0.00"
@@ -254,6 +268,26 @@ fun CalendarBookingScreen(
                         )
                     }
 
+                    if (!isPrepaid && service.price > 0) {
+                        Spacer(modifier = Modifier.height(24.dp))
+                        PromoCodeCard(
+                            code = promoCodeInput,
+                            onCodeChange = {
+                                promoCodeInput = it.uppercase()
+                                if (promoError != null) promoViewModel.clearPromo()
+                            },
+                            error = promoError,
+                            success = when {
+                                promo != null -> "Code applied: $${formatMoney(promo.discount)} off"
+                                promoWaiting -> "Press Apply to use your code, or empty the field."
+                                else -> null
+                            },
+                            enabled = promoCodeInput.isNotBlank() && promo == null && !isLoading,
+                            onApply = { promoViewModel.validateCode(promoCodeInput) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
                     if (!isPrepaid && creditBalance > 0 && price > 0) {
                         Spacer(modifier = Modifier.height(24.dp))
                         CreditsSection(creditBalance, price, creditsToUse, useCredits) { useCredits = it }
@@ -309,7 +343,7 @@ fun CalendarBookingScreen(
                                     val baseUrl = platformGetCurrentUrl().substringBefore("?").substringBefore("#")
                                     viewModel.startCheckout(
                                         serviceId = sId,
-                                        promoCode = promoCode,
+                                        promoCode = promo?.code,
                                         date = selectedDate.toString(),
                                         time = time,
                                         returnBase = baseUrl,
@@ -320,7 +354,7 @@ fun CalendarBookingScreen(
                         },
                         modifier = Modifier.fillMaxWidth().height(50.dp),
                         enabled = selectedTime != null && (isPrepaid || hasBoughtBefore != null) &&
-                            (!showTermsSection || agreedToTerms) && !isLoading,
+                            (!showTermsSection || agreedToTerms) && !promoWaiting && !isLoading,
                         colors = ButtonDefaults.buttonColors(backgroundColor = TurquoisePrimary),
                         shape = RoundedCornerShape(8.dp)
                     ) {
