@@ -109,6 +109,14 @@
         .button.plain:hover { background: var(--olive-dark); color: #fff; }
         .button.small { padding: 9px 18px; font-size: 16px; }
 
+        /* ---------- New Year offer: shows itself only until 15 January 2027 ---------- */
+        .offer { background: var(--olive-dark); color: #fff; }
+        .offer .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 20px; padding-top: 12px; padding-bottom: 12px; text-align: center; }
+        .offer strong { font-size: 18px; }
+        .offer b { background: #fff; color: var(--olive-dark); border-radius: 6px; padding: 2px 9px; letter-spacing: .05em; white-space: nowrap; }
+        .offer a { color: #fff; font-weight: 700; white-space: nowrap; }
+        .offer a:focus-visible { outline-color: #fff; }
+
         /* ---------- Profile menu ---------- */
         .profile { position: relative; }
         .profile summary {
@@ -425,6 +433,13 @@
         </header>
 
         <main id="top">
+            <section class="offer" id="new-year" aria-label="New Year offer" hidden>
+                <div class="wrap">
+                    <strong><span lang="ar" dir="rtl">كل سنة وانتم طيبين!</span> Happy New Year!</strong>
+                    <span>$5 off any package of lessons until 15 January. Code: <b>NEWYEAR27</b></span>
+                    <a href="#courses">See the packages</a>
+                </div>
+            </section>
             <section class="hero">
                 <div class="wrap">
                     <div class="hero-text">
@@ -435,7 +450,18 @@
                             <a class="button plain" href="#courses">See courses and prices</a>
                         </div>
                     </div>
-                    <img src="feature-graphic.png" width="554" height="500" alt="Two olives chatting over a cup of coffee, one in Arabic and one in Spanish">
+                    <img id="hero-art" src="feature-graphic.png" width="554" height="500" alt="Two olives chatting over a cup of coffee, one in Arabic and one in Spanish">
+                    <script>
+                        // New Year: the offer and the drawing go away by themselves after 15 January 2027.
+                        if (new Date() < new Date(2027, 0, 16)) {
+                            document.getElementById('new-year').hidden = false;
+                            const art = document.getElementById('hero-art');
+                            art.width = 1720;
+                            art.height = 1480;
+                            art.alt = 'Zeituna the olive in a Santa hat, leaning on a decorated tree';
+                            art.src = 'new-year.png';
+                        }
+                    </script>
                 </div>
             </section>
 
