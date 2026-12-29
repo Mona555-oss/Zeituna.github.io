@@ -109,6 +109,14 @@
         .button.plain:hover { background: var(--olive-dark); color: #fff; }
         .button.small { padding: 9px 18px; font-size: 16px; }
 
+        /* ---------- New Year offer: shows itself only until 15 January 2027 ---------- */
+        .offer { background: var(--olive-dark); color: #fff; }
+        .offer .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 20px; padding-top: 12px; padding-bottom: 12px; text-align: center; }
+        .offer strong { font-size: 18px; }
+        .offer b { background: #fff; color: var(--olive-dark); border-radius: 6px; padding: 2px 9px; letter-spacing: .05em; white-space: nowrap; }
+        .offer a { color: #fff; font-weight: 700; white-space: nowrap; }
+        .offer a:focus-visible { outline-color: #fff; }
+
         /* ---------- Profile menu ---------- */
         .profile { position: relative; }
         .profile summary {
@@ -425,6 +433,13 @@
         </header>
 
         <main id="top">
+            <section class="offer" id="new-year" aria-label="New Year offer" hidden>
+                <div class="wrap">
+                    <strong><span lang="ar" dir="rtl">كل سنة وانتم طيبين!</span> Happy New Year!</strong>
+                    <span>10% off any course of 5 lessons or more until 15 January. Code: <b>NEWYEAR27</b></span>
+                    <a href="#courses">See the courses</a>
+                </div>
+            </section>
             <section class="hero">
                 <div class="wrap">
                     <div class="hero-text">
@@ -435,7 +450,18 @@
                             <a class="button plain" href="#courses">See courses and prices</a>
                         </div>
                     </div>
-                    <img src="feature-graphic.png" width="554" height="500" alt="Two olives chatting over a cup of coffee, one in Arabic and one in Spanish">
+                    <img id="hero-art" src="feature-graphic.png" width="554" height="500" alt="Two olives chatting over a cup of coffee, one in Arabic and one in Spanish">
+                    <script>
+                        // New Year: the offer and the drawing go away by themselves after 15 January 2027.
+                        if (new Date() < new Date(2027, 0, 16)) {
+                            document.getElementById('new-year').hidden = false;
+                            const art = document.getElementById('hero-art');
+                            art.width = 1720;
+                            art.height = 1480;
+                            art.alt = 'Zeituna the olive in a Santa hat, leaning on a decorated tree';
+                            art.src = 'new-year.png';
+                        }
+                    </script>
                 </div>
             </section>
 
@@ -538,7 +564,7 @@
                 <div class="wrap">
                     <div class="text">
                         <h2>Learning materials</h2>
-                        <p>Practise your lessons with short games and homework, and train the verbs you need every day. You can also watch a video, answer three questions about it and get a discount on a package of lessons.</p>
+                        <p>Practise your lessons with short games and homework, and train the verbs you need every day. You can also watch a video, answer three questions about it and get a discount on a course of lessons.</p>
                         <a class="button" id="materials-link" href="#/materials">Log in to see the materials</a>
                     </div>
                     <div class="scene" aria-hidden="true">
@@ -603,7 +629,7 @@
                         <details>
                             <summary>How do I book and pay?</summary>
                             <div class="answer">
-                                <p>Create a free account with your email, choose a course, pay with PayPal and pick a time in the calendar. You can book the other lessons of a package whenever you like.</p>
+                                <p>Create a free account with your email, choose a course, pay with PayPal and pick a time in the calendar. You can book the other lessons of your course whenever you like.</p>
                                 <p>Lessons need to be booked at least 20 hours before they start.</p>
                             </div>
                         </details>
@@ -627,9 +653,9 @@
                             </div>
                         </details>
                         <details>
-                            <summary>How long can I use a package?</summary>
+                            <summary>How long do I have to finish a course?</summary>
                             <div class="answer">
-                                <p>Each package shows how long it is valid before you buy it, for example 120 days for 5 lessons. Book and take all its lessons before that date.</p>
+                                <p>Each course shows how long it is valid before you buy it, for example 120 days for 5 lessons. Book and take all its lessons before that date.</p>
                             </div>
                         </details>
                         <details>
@@ -642,13 +668,13 @@
                         <details>
                             <summary>What are personal lessons?</summary>
                             <div class="answer">
-                                <p>With a lesson package, your teacher also prepares lessons and games just for you, about your life, your work and the things you talk about in class. You find them in Materials, under “Made for you”.</p>
+                                <p>With a course, your teacher also prepares lessons and games just for you, about your life, your work and the things you talk about in class. You find them in Materials, under “Made for you”.</p>
                             </div>
                         </details>
                         <details>
                             <summary>What are credits?</summary>
                             <div class="answer">
-                                <p>Credits come back to you when you cancel a lesson between 24 and 5 hours before it starts. Each credit is worth 1 US dollar, and you can use them to pay for lessons and packages. They do not expire.</p>
+                                <p>Credits come back to you when you cancel a lesson between 24 and 5 hours before it starts. Each credit is worth 1 US dollar, and you can use them to pay for lessons and courses. They do not expire.</p>
                             </div>
                         </details>
                     </div>
