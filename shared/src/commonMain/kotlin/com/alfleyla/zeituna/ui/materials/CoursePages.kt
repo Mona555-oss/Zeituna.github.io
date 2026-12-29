@@ -176,7 +176,7 @@ fun CourseLessonsPage(
                         Text(lesson.title, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
                         Text(lesson.summary, fontSize = 15.sp, lineHeight = 21.sp, color = SoftText, modifier = Modifier.padding(top = 2.dp))
                         Text(
-                            if (isOpen) practiceLine(listOf(lesson), done) else "Comes with a lesson package. See the packages",
+                            if (isOpen) practiceLine(listOf(lesson), done) else "Comes with a course. See the courses",
                             fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = TurquoisePrimary,
                             modifier = Modifier.padding(top = 8.dp)
                         )
@@ -212,10 +212,10 @@ private fun PackageHint(onPackages: () -> Unit) {
         Column(modifier = Modifier.padding(18.dp)) {
             Text("Do you like this lesson?", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
             Text(
-                "This one is free. Book a lesson package and all the other lessons open too, together with live lessons with your teacher.",
+                "This one is free. Book a course and all the other lessons open too, together with live lessons with your teacher.",
                 fontSize = 16.sp, lineHeight = 23.sp, color = TurquoiseDark, modifier = Modifier.padding(top = 4.dp)
             )
-            GameButton("See the packages", onClick = onPackages)
+            GameButton("See the courses", onClick = onPackages)
         }
     }
 }

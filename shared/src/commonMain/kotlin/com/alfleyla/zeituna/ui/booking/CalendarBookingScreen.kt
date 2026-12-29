@@ -92,7 +92,7 @@ fun CalendarBookingScreen(
         if (promoCode == null) promoViewModel.clearPromo()
     }
 
-    val price = (service.price - (promo?.discount ?: 0.0)).coerceAtLeast(0.0)
+    val price = promo?.priceAfter(service.price) ?: service.price
     val creditsToUse = if (!isPrepaid && useCredits) minOf(creditBalance, price).coerceAtLeast(0.0) else 0.0
     val leftToPay = price - creditsToUse
     val nothingToPay = formatMoney(leftToPay) == "0.00"
@@ -278,7 +278,7 @@ fun CalendarBookingScreen(
                             },
                             error = promoError,
                             success = when {
-                                promo != null -> "Code applied: $${formatMoney(promo.discount)} off"
+                                promo != null -> "Code applied: ${promo.offText}"
                                 promoWaiting -> "Press Apply to use your code, or empty the field."
                                 else -> null
                             },

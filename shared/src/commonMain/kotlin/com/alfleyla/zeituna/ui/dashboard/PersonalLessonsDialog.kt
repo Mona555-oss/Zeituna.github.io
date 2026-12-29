@@ -90,7 +90,7 @@ fun PersonalLessonsDialog(student: TeacherStudent, onDismiss: () -> Unit) {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
                 Text("Personal lessons", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TurquoiseDark)
                 Text(
-                    "For ${student.name}. Only this student sees them, while they have a lesson package.",
+                    "For ${student.name}. Only this student sees them, while they have a course.",
                     fontSize = 15.sp, lineHeight = 21.sp, color = SoftText, modifier = Modifier.padding(top = 2.dp)
                 )
 

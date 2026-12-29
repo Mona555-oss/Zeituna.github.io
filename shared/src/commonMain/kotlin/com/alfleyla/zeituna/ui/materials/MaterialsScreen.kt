@@ -430,7 +430,7 @@ fun MaterialCard(
                         shape = RoundedCornerShape(4.dp)
                     ) {
                         Text(
-                            text = "${dollars(promo.discount)} OFF",
+                            text = promo.offText.replace(".00", "").uppercase(),
                             color = Color.White,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
@@ -557,7 +557,7 @@ fun PromoQuizDialog(
 
                     if (isCorrect) {
                         Text(
-                            text = "Correct! 🎉\n\nUse code: ${promo.code ?: ""}\nto get ${dollars(promo.discount)} off!",
+                            text = "Correct! 🎉\n\nUse code: ${promo.code ?: ""}\nto get ${promo.offText.replace(".00", "")}!",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,

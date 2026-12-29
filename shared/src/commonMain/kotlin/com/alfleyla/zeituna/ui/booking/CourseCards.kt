@@ -27,8 +27,7 @@ import com.alfleyla.zeituna.ui.CardShape
 import com.alfleyla.zeituna.ui.SoftText
 
 @Composable
-fun ServiceCard(service: LessonService, discount: Double, modifier: Modifier, onClick: () -> Unit) {
-    val finalPrice = (service.price - discount).coerceAtLeast(0.0)
+fun ServiceCard(service: LessonService, finalPrice: Double, modifier: Modifier, onClick: () -> Unit) {
     Card(
         elevation = 2.dp,
         shape = CardShape,
@@ -85,7 +84,7 @@ fun ServiceCard(service: LessonService, discount: Double, modifier: Modifier, on
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    if (discount > 0) {
+                    if (finalPrice < service.price) {
                         Text(
                             text = "$${formatMoney(service.price)}",
                             fontSize = 14.sp,

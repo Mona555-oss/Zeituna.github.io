@@ -62,7 +62,7 @@ fun MadeForYouPage(
                             Text("Practises: $it", fontSize = 15.sp, lineHeight = 21.sp, color = TurquoisePrimary, modifier = Modifier.padding(top = 2.dp))
                         }
                         Text(
-                            if (lesson.can_open) lesson.day else "${lesson.day}. Comes with a lesson package. See the packages",
+                            if (lesson.can_open) lesson.day else "${lesson.day}. Comes with a course. See the courses",
                             fontSize = 14.sp, lineHeight = 20.sp, color = SoftText, modifier = Modifier.padding(top = 4.dp)
                         )
                     }

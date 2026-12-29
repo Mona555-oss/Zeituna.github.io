@@ -19,7 +19,8 @@ private data class CheckedPromo(
     val id: Long,
     val code: String,
     val discount: Double,
-    val already_used: Boolean
+    val already_used: Boolean,
+    val discount_percent: Double? = null
 )
 
 class BookingViewModel : ViewModel() {
@@ -71,9 +72,11 @@ class BookingViewModel : ViewModel() {
                     return@launch
                 }
 
-                val promo = PromoCode(id = found.id, code = found.code, discount = found.discount)
+                val promo = PromoCode(
+                    id = found.id, code = found.code, discount = found.discount, discount_percent = found.discount_percent
+                )
                 _activePromo.value = promo
-                platformLog("BookingVM", "Promo applied: ${promo.discount} off")
+                platformLog("BookingVM", "Promo applied: ${promo.offText}")
             } catch (e: Exception) {
                 platformLog("BookingVM", "Promo check failed: ${e.message}", isError = true)
                 _promoError.value = "We could not check the code. Please try again."

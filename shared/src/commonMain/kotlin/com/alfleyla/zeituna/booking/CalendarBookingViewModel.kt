@@ -156,7 +156,7 @@ class CalendarBookingViewModel : ViewModel() {
             val lessonInstant = lessonDT.toInstant(tz)
             val expiryInstant = Instant.parse(expiresAt)
             if (lessonInstant > expiryInstant) {
-                Result.failure(Exception("The lesson date is past the package expiration date."))
+                Result.failure(Exception("The lesson date is past your course's end date."))
             } else { Result.success(true) }
         } catch (e: Exception) { Result.success(true) }
     }
@@ -221,7 +221,7 @@ class CalendarBookingViewModel : ViewModel() {
             try {
                 val rootPkg = SupabaseClientObj.client.postgrest["Bookings"].select(Columns.raw("*")) { filter { eq("id", bookingId) } }.decodeSingleOrNull<Booking>()
                 if (rootPkg == null) {
-                    _bookingStatus.value = Result.failure(Exception("The selected package could not be found."))
+                    _bookingStatus.value = Result.failure(Exception("The selected course could not be found."))
                     return@launch
                 }
                 val expirationCheck = validateExpirationMargin(date, time, rootPkg.expires_at)

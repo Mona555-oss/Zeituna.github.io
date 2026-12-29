@@ -111,14 +111,14 @@ fun BookingScreen(
                 }
                 CardGrid(services, columns) { service, modifier ->
                     val servicePromo = promo?.takeIf { service.isPackage }
-                    ServiceCard(service, servicePromo?.discount ?: 0.0, modifier) {
+                    ServiceCard(service, servicePromo?.priceAfter(service.price) ?: service.price, modifier) {
                         onServiceClick(service, servicePromo?.code)
                     }
                 }
 
                 SectionTitle("Discounts")
                 Text(
-                    text = "Promo codes work on packages of lessons, not on trial or single lessons.",
+                    text = "Promo codes work on courses, not on trial or single lessons.",
                     fontSize = 15.sp,
                     lineHeight = 21.sp,
                     color = SoftText,
@@ -133,7 +133,7 @@ fun BookingScreen(
                                 if (promoError != null) viewModel.clearPromo()
                             },
                             error = promoError,
-                            success = promo?.let { "Code applied: $${formatMoney(it.discount)} off" },
+                            success = promo?.let { "Code applied: ${it.offText}" },
                             enabled = promoCodeInput.isNotBlank() && !isLoading,
                             onApply = { viewModel.validateCode(promoCodeInput) },
                             modifier = modifier

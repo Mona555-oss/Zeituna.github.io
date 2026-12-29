@@ -116,13 +116,17 @@ async function createOrder(userId: string, input: any) {
   const code = String(input.promo_code ?? "").trim().toUpperCase();
   if (code) {
     const { data: promo } = await admin.from("promo_codes")
-      .select("id, discount, is_active").eq("code", code).eq("is_active", true).limit(1).maybeSingle();
+      .select("*").eq("code", code).eq("is_active", true).limit(1).maybeSingle();
     if (!promo) throw new UserError("Invalid or expired promo code.");
     const { data: profile } = await admin.from("profiles").select("used_promos").eq("id", userId).maybeSingle();
     if (usedPromoIds(profile?.used_promos).includes(String(promo.id))) {
       throw new UserError("You have already used this promo code.");
     }
-    price = Math.max(0, price - (Number(promo.discount) || 0));
+    // A code takes off a percentage (discount_percent) or, without one, dollars (discount).
+    const percent = Number(promo.discount_percent) || 0;
+    price = percent > 0
+      ? Math.round(price * (100 - Math.min(percent, 100))) / 100
+      : Math.max(0, price - (Number(promo.discount) || 0));
     promoId = String(promo.id);
   }
 
