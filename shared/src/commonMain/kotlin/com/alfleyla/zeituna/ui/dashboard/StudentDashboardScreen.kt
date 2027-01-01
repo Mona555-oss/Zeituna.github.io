@@ -40,6 +40,7 @@ fun StudentDashboardScreen(
     val profile by viewModel.profile.collectAsState()
     val activePackages by viewModel.activePackages.collectAsState()
     val upcomingLessons by viewModel.upcomingLessons.collectAsState()
+    val lessonLinks by viewModel.lessonLinks.collectAsState()
     val completedLessons by viewModel.completedLessons.collectAsState()
     val unscheduledLessons by viewModel.unscheduledLessons.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
@@ -142,7 +143,7 @@ fun StudentDashboardScreen(
                     EmptyCard("You have no lessons scheduled.")
                 } else {
                     CardGrid(upcomingLessons, columns) { lesson, modifier ->
-                        UpcomingLessonCard(lesson, modifier) { viewModel.requestUnschedule(lesson) }
+                        UpcomingLessonCard(lesson, lessonLinks[lesson.supabase_id], modifier) { viewModel.requestUnschedule(lesson) }
                     }
                 }
 

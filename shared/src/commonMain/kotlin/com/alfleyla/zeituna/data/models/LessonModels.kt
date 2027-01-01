@@ -24,7 +24,9 @@ data class LessonEvent(
     val client_name: String? = null,
     val teacher_timezone: String? = null,
     val cancel_result: String? = null,
-    val cancel_credits: Double? = null
+    val cancel_credits: Double? = null,
+    /** The lesson has started and has not ended yet. */
+    val in_progress: Boolean = false
 )
 
 /** A teacher's repeating weekly hours. weekday: 1 = Monday ... 7 = Sunday. */

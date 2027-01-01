@@ -2,7 +2,7 @@
 //
 // Sends the emails waiting in the lesson_emails table through Resend
 // (resend.com). The database calls it when a lesson is booked or cancelled,
-// when a lesson reminder is due (about a day before), and every 5 minutes
+// when a lesson reminder is due (a day and an hour before), and every 5 minutes
 // while something is waiting. It takes no input, so
 // calling it can only send what is already waiting, and each email once.
 //
@@ -27,7 +27,7 @@ const admin = createClient(
 type Waiting = {
   id: string;
   lesson_id: string;
-  event: "booked" | "cancelled" | "reminder";
+  event: "booked" | "cancelled" | "reminder" | "soon";
   recipient: "student" | "teacher";
   cancelled_by: "student" | "teacher" | null;
   attempts: number;
@@ -68,11 +68,19 @@ async function emailOf(profile: any): Promise<string | null> {
   return data?.user?.email ?? profile.email ?? null;
 }
 
+// The teacher's Zoom or Google Meet link. Null when there is none, so an email is never held back.
+async function lessonLink(teacherId: unknown): Promise<string | null> {
+  if (!teacherId) return null;
+  const { data, error } = await admin.from("lesson_links").select("url").eq("teacher_id", String(teacherId)).maybeSingle();
+  if (error) console.error("lesson link:", error.message);
+  return typeof data?.url === "string" && data.url.startsWith("https://") ? data.url : null;
+}
+
 async function build(mail: Waiting) {
   const { data: lesson, error } = await admin.from("Bookings").select("*").eq("id", mail.lesson_id).maybeSingle();
   if (error) throw new Error(error.message);
   if (!lesson) return null;
-  if (mail.event === "reminder" && (lesson.status !== "scheduled" || new Date(lesson.starts_at) <= new Date() ||
+  if ((mail.event === "reminder" || mail.event === "soon") && (lesson.status !== "scheduled" || new Date(lesson.starts_at) <= new Date() ||
       (mail.lesson_starts_at && new Date(lesson.starts_at).getTime() !== new Date(mail.lesson_starts_at).getTime()))) {
     return "skip";   // cancelled, moved or already started: no reminder
   }
@@ -98,10 +106,15 @@ async function build(mail: Waiting) {
   const reason = mail.event === "cancelled" ? String(lesson.unschedule_reason ?? "").trim().slice(0, 500) : "";
 
   const booked = mail.event === "booked";
-  const reminder = mail.event === "reminder";
-  const title = reminder ? "Lesson reminder" : booked ? (toTeacher ? "New lesson booked" : "Your lesson is booked") : "Lesson cancelled";
+  const soon = mail.event === "soon";
+  const reminder = mail.event === "reminder" || soon;
+  const link = mail.event === "cancelled" ? null : await lessonLink(teacher?.id);
+  const place = link?.startsWith("https://meet.google.com/") ? "Google Meet" : "Zoom";
+  const title = soon ? "Your lesson starts soon" : reminder ? "Lesson reminder" : booked ? (toTeacher ? "New lesson booked" : "Your lesson is booked") : "Lesson cancelled";
   let intro: string;
-  if (reminder) {
+  if (soon) {
+    intro = toTeacher ? `Your lesson with ${studentName} starts in less than an hour.` : `Your lesson with ${teacherName} starts in less than an hour.`;
+  } else if (reminder) {
     intro = toTeacher ? `You have a lesson with ${studentName} soon.` : `This is a reminder of your lesson with ${teacherName}.`;
   } else if (booked) {
     intro = toTeacher ? `${studentName} booked a lesson with you.` : `Your lesson with ${teacherName} is confirmed.`;
@@ -118,10 +131,13 @@ async function build(mail: Waiting) {
     : lesson.cancel_result === "none"
     ? "It was cancelled shortly before the start, so the lesson is not returned."
     : "The lesson is back in your course. You can choose a new time on your dashboard.";
-  const closing = reminder
+  const closing = link && !toTeacher
+    ? `The lesson is on ${place}. When it is time, click "Join the lesson" and wait a moment until your teacher lets you in. Have your camera and microphone ready.` +
+      (soon ? "" : " If you cannot come, please unschedule the lesson on your dashboard as soon as possible.")
+    : reminder
     ? (toTeacher
       ? "You can see all your lessons on your dashboard."
-      : "The lesson is on Zoom, unless you agreed on Google Meet with your teacher. Have your camera and microphone ready. If you cannot come, please unschedule the lesson on your dashboard as soon as possible.")
+      : "The lesson is on Google Meet, unless you agreed on Zoom with your teacher. Have your camera and microphone ready. If you cannot come, please unschedule the lesson on your dashboard as soon as possible.")
     : booked
     ? (toTeacher ? "You can see all your lessons on your dashboard." : "You can see or unschedule your lesson on your dashboard.")
     : (toTeacher ? "This time is free again in your calendar." : returned);
@@ -132,7 +148,7 @@ async function build(mail: Waiting) {
 
   const footer = Deno.env.get("EMAIL_REPLY_TO") ? "" : "This is an automatic email. Please do not reply.";
   const hello = me ? `Hello ${me},` : "Hello,";
-  const text = [hello, "", intro, "", ...rows.map(([k, v]) => `${k}: ${v}`), "", closing, SITE, "", "Zeituna", ...(footer ? ["", footer] : [])].join("\n");
+  const text = [hello, "", intro, "", ...rows.map(([k, v]) => `${k}: ${v}`), "", ...(link ? [`Join the lesson: ${link}`, ""] : []), closing, SITE, "", "Zeituna", ...(footer ? ["", footer] : [])].join("\n");
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"></head><body style="margin:0;background:#FFFBF0;font-family:Arial,Helvetica,sans-serif;color:#333">
 <div style="max-width:520px;margin:0 auto;padding:24px">
 <div style="background:#fff;border:1px solid #e6e2d3;border-radius:12px;padding:24px">
@@ -141,9 +157,11 @@ async function build(mail: Waiting) {
 <p style="margin:0 0 16px">${escapeHtml(intro)}</p>
 <table role="presentation" style="width:100%;border-collapse:collapse;margin:0 0 16px">
 ${rows.map(([k, v]) => `<tr><td style="padding:6px 12px 6px 0;color:#777;vertical-align:top">${k}</td><td style="padding:6px 0;font-weight:bold">${escapeHtml(v)}</td></tr>`).join("\n")}
-</table>
+</table>${link ? `
+<p style="margin:0 0 12px"><a href="${escapeHtml(link)}" style="display:inline-block;background:#556B2F;color:#fff;text-decoration:none;padding:16px 28px;border-radius:8px;font-size:18px;font-weight:bold">Join the lesson</a></p>
+<p style="margin:0 0 16px;font-size:14px;color:#777;word-break:break-all">Or open this link: <a href="${escapeHtml(link)}" style="color:#556B2F">${escapeHtml(link)}</a></p>` : ""}
 <p style="margin:0 0 20px">${escapeHtml(closing)}</p>
-<a href="${SITE}" style="display:inline-block;background:#556B2F;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold">Open Zeituna</a>
+<a href="${SITE}" style="${link ? "color:#556B2F" : "display:inline-block;background:#556B2F;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold"}">Open Zeituna</a>
 </div>${footer ? `\n<p style="margin:16px 0 0;text-align:center;font-size:12px;color:#777">${footer}</p>` : ""}
 </div></body></html>`;
 

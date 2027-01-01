@@ -129,57 +129,61 @@ private fun BookButton(onClick: () -> Unit, modifier: Modifier) {
 }
 
 @Composable
-fun UpcomingLessonCard(lesson: LessonEvent, modifier: Modifier, onCancelClick: () -> Unit) {
+fun UpcomingLessonCard(lesson: LessonEvent, link: String?, modifier: Modifier, onCancelClick: () -> Unit) {
     val start = localStart(lesson)
     Card(elevation = 2.dp, shape = CardShape, border = CardBorder, modifier = modifier) {
-        Row(
-            modifier = Modifier.padding(start = 14.dp, top = 14.dp, bottom = 14.dp, end = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(
-                modifier = Modifier
-                    .width(60.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(TurquoisePrimary.copy(alpha = 0.12f))
-                    .padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+        Column {
+            Row(
+                modifier = Modifier.padding(start = 14.dp, top = 14.dp, bottom = 14.dp, end = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = start?.date?.dayOfMonth?.toString() ?: lesson.date.takeLast(2),
-                    fontSize = 24.sp,
-                    lineHeight = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TurquoisePrimary
-                )
-                Text(
-                    text = start?.date?.shortMonth() ?: lesson.date.take(7),
-                    fontSize = 13.sp,
-                    lineHeight = 16.sp,
-                    color = TurquoiseDark
-                )
+                Column(
+                    modifier = Modifier
+                        .width(60.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(TurquoisePrimary.copy(alpha = 0.12f))
+                        .padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = start?.date?.dayOfMonth?.toString() ?: lesson.date.takeLast(2),
+                        fontSize = 24.sp,
+                        lineHeight = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TurquoisePrimary
+                    )
+                    Text(
+                        text = start?.date?.shortMonth() ?: lesson.date.take(7),
+                        fontSize = 13.sp,
+                        lineHeight = 16.sp,
+                        color = TurquoiseDark
+                    )
+                }
+                Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
+                    Text(
+                        text = lesson.service_name ?: "Lesson",
+                        fontSize = 17.sp,
+                        lineHeight = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TurquoiseDark,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = listOfNotNull(
+                            start?.date?.dayOfWeek?.name?.capitalWord(),
+                            (start?.time?.toString() ?: lesson.start).take(5)
+                        ).joinToString(", "),
+                        fontSize = 15.sp,
+                        color = SoftText
+                    )
+                    if (lesson.in_progress) Text("Now", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TurquoisePrimary)
+                }
+                if (!lesson.in_progress) TextButton(onClick = onCancelClick) {
+                    Text("Cancel", fontSize = 13.sp, color = TurquoisePrimary)
+                }
             }
-            Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
-                Text(
-                    text = lesson.service_name ?: "Lesson",
-                    fontSize = 17.sp,
-                    lineHeight = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TurquoiseDark,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = listOfNotNull(
-                        start?.date?.dayOfWeek?.name?.capitalWord(),
-                        (start?.time?.toString() ?: lesson.start).take(5)
-                    ).joinToString(", "),
-                    fontSize = 15.sp,
-                    color = SoftText
-                )
-            }
-            TextButton(onClick = onCancelClick) {
-                Text("Cancel", fontSize = 13.sp, color = TurquoisePrimary)
-            }
+            if (link != null) JoinLessonButton(link, Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp))
         }
     }
 }

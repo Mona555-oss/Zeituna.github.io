@@ -92,6 +92,7 @@ fun PackageItem(
 fun LessonItem(
     event: LessonEvent,
     showUnschedule: Boolean = false,
+    joinLink: String? = null,
     onUnscheduleClick: () -> Unit = {}
 ) {
     val status = event.status?.lowercase() ?: ""
@@ -248,9 +249,10 @@ fun LessonItem(
                         }
                     }
                 }
+                if (joinLink != null) JoinLessonButton(joinLink, Modifier.padding(top = 8.dp))
             }
 
-            if (showUnschedule && !isInactive) {
+            if (showUnschedule && !isInactive && !event.in_progress) {
                 TextButton(
                     onClick = onUnscheduleClick,
                     modifier = Modifier.padding(start = 8.dp)

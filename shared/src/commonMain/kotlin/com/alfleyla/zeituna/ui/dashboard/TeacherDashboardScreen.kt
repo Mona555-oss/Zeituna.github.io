@@ -45,6 +45,7 @@ fun TeacherDashboardScreen(
     val profile by viewModel.profile.collectAsState()
     val activePackages by viewModel.activePackages.collectAsState()
     val upcomingLessons by viewModel.upcomingLessons.collectAsState()
+    val lessonLinks by viewModel.lessonLinks.collectAsState()
     val completedLessons by viewModel.completedLessons.collectAsState()
     val unscheduledLessons by viewModel.unscheduledLessons.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
@@ -193,6 +194,8 @@ fun TeacherDashboardScreen(
                     }
                 }
 
+                LessonLinkSection(onSaved = { viewModel.loadLessonLinks() })
+
                 TeacherProfileSection()
 
                 TeacherReviewsSection()
@@ -215,6 +218,7 @@ fun TeacherDashboardScreen(
                             LessonItem(
                                 event = lesson,
                                 showUnschedule = true,
+                                joinLink = lessonLinks[lesson.supabase_id],
                                 onUnscheduleClick = { viewModel.requestUnschedule(lesson) }
                             )
                         }

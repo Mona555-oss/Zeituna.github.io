@@ -5,6 +5,7 @@ import com.alfleyla.zeituna.data.PaymentRepository
 import com.alfleyla.zeituna.data.ProgressRepository
 import com.alfleyla.zeituna.data.SupabaseClientObj
 import com.alfleyla.zeituna.data.CourseLibrary
+import com.alfleyla.zeituna.data.LessonLinkRepository
 import com.alfleyla.zeituna.data.LessonRepository
 import com.alfleyla.zeituna.data.LessonsState
 import com.alfleyla.zeituna.data.PersonalLesson
@@ -45,6 +46,10 @@ class ProfileViewModel : ViewModel() {
 
     private val _upcomingLessons = MutableStateFlow<List<LessonEvent>>(emptyList())
     val upcomingLessons: StateFlow<List<LessonEvent>> = _upcomingLessons
+
+    /** Lesson id to Zoom or Google Meet link, for booked lessons. */
+    private val _lessonLinks = MutableStateFlow<Map<String, String>>(emptyMap())
+    val lessonLinks: StateFlow<Map<String, String>> = _lessonLinks
 
     private val _completedLessons = MutableStateFlow<List<LessonEvent>>(emptyList())
     val completedLessons: StateFlow<List<LessonEvent>> = _completedLessons
@@ -159,6 +164,7 @@ class ProfileViewModel : ViewModel() {
         _library.value = CourseLibrary(emptyList())
         _lessonsState.value = LessonsState.Loading
         _upcomingLessons.value = emptyList()
+        _lessonLinks.value = emptyMap()
         _completedLessons.value = emptyList()
         _unscheduledLessons.value = emptyList()
         _materials.value = emptyMap()
@@ -207,6 +213,7 @@ class ProfileViewModel : ViewModel() {
                     loadCredits(finalProfile.id)
                     loadProgress(finalProfile.id)
                 }
+                loadLessonLinks()
                 val sourceTZ = getTeacherTimeZone()
                 val sourceTZStr = DateTimeUtils.getDisplayId(sourceTZ)
                 
@@ -244,7 +251,7 @@ class ProfileViewModel : ViewModel() {
                     } else if (isPastLesson(event, now, getTeacherTimeZone(event)) || event.status == "completed") {
                         completed.add(event.copy(status = "completed"))
                     } else {
-                        upcoming.add(event)
+                        upcoming.add(event.copy(in_progress = hasStarted(event, now, getTeacherTimeZone(event))))
                     }
                 }
 
@@ -256,6 +263,16 @@ class ProfileViewModel : ViewModel() {
                 platformLog("ProfileVM", "Data load error: ${t.message}", isError = true)
             } finally {
                 _isLoading.value = false
+            }
+        }
+    }
+
+    fun loadLessonLinks() {
+        viewModelScope.launch {
+            try {
+                _lessonLinks.value = LessonLinkRepository.forMyLessons()
+            } catch (e: Exception) {
+                platformLog("ProfileVM", "Lesson links not loaded: ${e.message}", true)
             }
         }
     }
@@ -513,13 +530,25 @@ class ProfileViewModel : ViewModel() {
         }
     }
 
-    private fun isPastLesson(event: LessonEvent, now: Instant, teacherTZ: TimeZone): Boolean {
+    private fun hasStarted(event: LessonEvent, now: Instant, teacherTZ: TimeZone): Boolean {
         if (event.date.isEmpty() || event.start.isEmpty()) return false
         return try {
             val date = LocalDate.parse(event.date)
             val time = DateTimeUtils.parseLocalTimeSafe(event.start) ?: return false
             LocalDateTime(date, time).toInstant(teacherTZ) < now
         } catch (e: Throwable) { false }
+    }
+
+    /** A lesson is past when it has ended, so the link to join stays visible during the lesson. */
+    private fun isPastLesson(event: LessonEvent, now: Instant, teacherTZ: TimeZone): Boolean {
+        if (!hasStarted(event, now, teacherTZ)) return false
+        return try {
+            val date = LocalDate.parse(event.date)
+            val start = DateTimeUtils.parseLocalTimeSafe(event.start) ?: return true
+            val end = event.end?.takeIf { it.isNotBlank() }?.let { DateTimeUtils.parseLocalTimeSafe(it) } ?: return true
+            val endDate = if (end <= start) date.plus(1, DateTimeUnit.DAY) else date   // ends after midnight
+            LocalDateTime(endDate, end).toInstant(teacherTZ) < now
+        } catch (e: Throwable) { true }
     }
 
     /** Asks the server what cancelling gives back, then opens the dialog that shows it. */

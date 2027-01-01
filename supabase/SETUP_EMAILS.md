@@ -62,7 +62,7 @@ To turn them on again, run the script from step 5 again.
 ## Lesson reminders
 About a day before each lesson, the student and the teacher each get a
 reminder email, in their own time zone. The student's reminder says the lesson
-is on Zoom (or Google Meet, if agreed) and asks them to unschedule it on the
+is on Google Meet (or Zoom, if agreed) and asks them to unschedule it on the
 dashboard if they cannot come.
 
 There is no reminder when the lesson was booked less than 24 hours before it
@@ -80,3 +80,20 @@ The order matters: the old function does not know reminders.
 
 To turn reminders off: `select cron.unschedule('zeituna-lesson-reminders');`
 To turn them on again, run the script from step 2 again.
+
+## Lesson links
+Each teacher saves one Google Meet or Zoom link on their dashboard. Students with
+a booked lesson get it in the booking email, in the reminders and on their
+dashboard, with a "Join the lesson" button. Visitors never see it. A last
+reminder goes out about 1 hour before the lesson, unless it was booked less than
+an hour earlier.
+
+To set it up, **in this order**:
+1. **Edge Functions → lesson-emails → Code**: replace everything with the new
+   `supabase/functions/lesson-emails/index.ts` and click **Deploy**.
+2. **SQL Editor**: paste `supabase/migrations/20270105_lesson_links.sql` → **Run**.
+3. Publish the website, then save your link on the dashboard.
+
+The order matters: the old function does not know the last reminder.
+
+To turn the last reminder off: `select cron.unschedule('zeituna-soon-reminders');`
